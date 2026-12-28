@@ -11,17 +11,27 @@ export const ALLOWED_RASTER_IMAGE_TYPES = new Set([
   'image/gif',
 ]);
 
+const ALLOWED_RASTER_EXTENSIONS_REGEX = /\.(?:jpe?g|png|webp|gif)$/i;
+
 export const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
 
 export const INVALID_IMAGE_ERROR_MESSAGE =
   'Formato o tamaño de imagen no permitido. Usa JPG, PNG, WEBP o GIF de máximo 15 MB.';
 
 export function validateRasterImageFile(file: File): string | null {
-  const mime = (file?.type || '').toLowerCase();
-  if (!ALLOWED_RASTER_IMAGE_TYPES.has(mime) || file.size <= 0 || file.size > MAX_RAW_IMAGE_BYTES) {
+  if (!file || file.size <= 0 || file.size > MAX_RAW_IMAGE_BYTES) {
     return INVALID_IMAGE_ERROR_MESSAGE;
   }
-  return null;
+  const mime = (file.type || '').trim().toLowerCase();
+  if (mime) {
+    return ALLOWED_RASTER_IMAGE_TYPES.has(mime)
+      ? null
+      : INVALID_IMAGE_ERROR_MESSAGE;
+  }
+  const name = (file.name || '').trim();
+  return ALLOWED_RASTER_EXTENSIONS_REGEX.test(name)
+    ? null
+    : INVALID_IMAGE_ERROR_MESSAGE;
 }
 
 export async function compressAndResizeImage(

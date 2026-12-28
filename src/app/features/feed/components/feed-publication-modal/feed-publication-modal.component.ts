@@ -139,7 +139,10 @@ export class FeedPublicationModalComponent implements OnDestroy {
       const open = this.isOpen();
       const rep = this.editingReport();
       const defaultType = this.initialType();
-      if (!open) return;
+      if (!open) {
+        untracked(() => this.cleanupResources());
+        return;
+      }
       untracked(() => {
         this.initializeForm(rep, defaultType);
       });

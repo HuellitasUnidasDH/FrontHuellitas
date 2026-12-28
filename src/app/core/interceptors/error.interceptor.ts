@@ -11,8 +11,12 @@ let lastConnectionErrorToastTs = 0;
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const notification = inject(NotificationService);
+  const isSilentRequest = req.headers.has('X-Silent');
+  const outgoingReq = isSilentRequest
+    ? req.clone({ headers: req.headers.delete('X-Silent') })
+    : req;
 
-  return next(req).pipe(
+  return next(outgoingReq).pipe(
     // Reintento automático transparente (auto-healing) solo en lecturas idempotentes (GET/HEAD/OPTIONS):
     // evita duplicar mutaciones POST/PATCH/DELETE ante cortes de antena o arranque en frío (502/503/504).
     retry({
@@ -56,7 +60,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           if (authService.canAttemptRefresh()) {
             return authService.refreshToken().pipe(
               switchMap((tokens) => {
-                const retriedReq = req.clone({
+                const retriedReq = outgoingReq.clone({
                   setHeaders: {
                     Authorization: `Bearer ${tokens.accessToken}`,
                   },
@@ -87,7 +91,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         req.url.includes('/unread-count') ||
         req.url.includes('/public-key') ||
         req.url.includes('/preferences') ||
-        req.headers.has('X-Silent') ||
+        isSilentRequest ||
         (req.method === 'GET' &&
           (req.url.includes('/notifications') ||
             req.url.includes('/comments') ||
