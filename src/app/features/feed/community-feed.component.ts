@@ -827,6 +827,9 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       locationDetail: post.lastSeenLocation || post.lostData?.lastSeenLocation || post.petData?.colonia?.name || coloniaName,
       description: post.description || '',
       photoUrl: post.photos?.[activeIdx] || post.photoUrl || post.petData?.photoUrl || post.lostData?.photos?.[0] || '',
+      photos: post.photos?.length ? post.photos : undefined,
+      incidentDate: post.lostData?.incidentDate || post.createdAt,
+      hasMapPin: this.hasMapLocation(post),
       contactPhone: post.kind === 'PET_ADOPTION' ? post.petData?.owner?.phone : post.contactPhone || post.lostData?.contactPhone,
       rewardOffered: post.rewardOffered,
       rewardDetails: post.rewardDetails,
@@ -849,6 +852,12 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       locationDetail: report.lastSeenLocation || coloniaName,
       description: report.distinctiveFeatures || '',
       photoUrl: report.photos?.[0] || '',
+      photos: report.photos?.length ? report.photos : undefined,
+      incidentDate: report.incidentDate || report.createdAt,
+      hasMapPin: Boolean(
+        (report.latitude != null && report.longitude != null) ||
+          report.sightings?.some((s) => s.latitude != null && s.longitude != null),
+      ),
       contactPhone: report.contactPhone,
       rewardOffered: report.rewardOffered,
       rewardDetails: report.rewardDetails,

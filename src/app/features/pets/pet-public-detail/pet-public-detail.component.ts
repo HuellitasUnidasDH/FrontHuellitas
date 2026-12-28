@@ -305,6 +305,8 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
         p.rescueStory ||
         `${p.name} (${p.species}${sizeLabel ? ', talla ' + sizeLabel.toLowerCase() : ''}) en adopción responsable en ${BRAND_CONFIG.city}.`,
       photoUrl: p.photoUrl || p.photos?.[0] || '',
+      photos: [p.photoUrl, ...(p.photos || [])].filter((u): u is string => Boolean(u)),
+      incidentDate: p.createdAt,
       contactPhone: p.owner?.phone,
       rewardOffered: false,
       directUrl: `${origin}/adopciones/${p.id}`,
