@@ -2,7 +2,7 @@
 // (Foto, Título y Descripción reales de cada mascota) para Facebook, WhatsApp, X y Telegram.
 
 const BACKEND_API_URL = (
-  process.env.BACKEND_API_URL || 'https://backhuellitas.onrender.com/api/v1'
+  process.env.BACKEND_API_URL || 'https://backhuellitas-8w42.onrender.com/api/v1'
 ).replace(/\/+$/, '');
 const DEFAULT_PUBLIC_ORIGIN = (
   process.env.PUBLIC_SITE_URL || 'https://huellitas-sand.vercel.app'
