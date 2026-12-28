@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -166,9 +167,11 @@ export class PosterQrModalComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const payload = this.data();
-      this.includePhone.set(Boolean(payload.contactPhone));
-      this.showReward.set(Boolean(payload.rewardOffered));
-      this.generateQr(payload.directUrl);
+      untracked(() => {
+        this.includePhone.set(Boolean(payload.contactPhone));
+        this.showReward.set(Boolean(payload.rewardOffered));
+        this.generateQr(payload.directUrl);
+      });
     });
   }
 

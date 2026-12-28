@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, DEFAULT_PRIVACY_POLICY_CONFIG } from '../../../../core/services/auth.service';
@@ -33,29 +33,32 @@ export class AdminPrivacyModalComponent {
 
   constructor() {
     effect(() => {
-      if (!this.isOpen()) return;
-      const active = this.authService.privacyPolicy();
-      this.attempted.set(false);
-      this.form = {
-        version: active.version || '2026-v2.0',
-        title: active.title || DEFAULT_PRIVACY_POLICY_CONFIG.title,
-        introBanner: active.introBanner || DEFAULT_PRIVACY_POLICY_CONFIG.introBanner,
-        content: active.content || DEFAULT_PRIVACY_POLICY_CONFIG.content,
-        invalidateUsers: true,
-      };
-      this.userService.getPrivacyPolicy().subscribe({
-        next: (policy) => {
-          if (policy?.content && this.isOpen()) {
-            this.form = {
-              version: policy.version || '2026-v2.0',
-              title: policy.title || DEFAULT_PRIVACY_POLICY_CONFIG.title,
-              introBanner: policy.introBanner || DEFAULT_PRIVACY_POLICY_CONFIG.introBanner,
-              content: policy.content || DEFAULT_PRIVACY_POLICY_CONFIG.content,
-              invalidateUsers: true,
-            };
-          }
-        },
-        error: () => {},
+      const open = this.isOpen();
+      if (!open) return;
+      untracked(() => {
+        const active = this.authService.privacyPolicy();
+        this.attempted.set(false);
+        this.form = {
+          version: active.version || '2026-v2.0',
+          title: active.title || DEFAULT_PRIVACY_POLICY_CONFIG.title,
+          introBanner: active.introBanner || DEFAULT_PRIVACY_POLICY_CONFIG.introBanner,
+          content: active.content || DEFAULT_PRIVACY_POLICY_CONFIG.content,
+          invalidateUsers: true,
+        };
+        this.userService.getPrivacyPolicy().subscribe({
+          next: (policy) => {
+            if (policy?.content && this.isOpen()) {
+              this.form = {
+                version: policy.version || '2026-v2.0',
+                title: policy.title || DEFAULT_PRIVACY_POLICY_CONFIG.title,
+                introBanner: policy.introBanner || DEFAULT_PRIVACY_POLICY_CONFIG.introBanner,
+                content: policy.content || DEFAULT_PRIVACY_POLICY_CONFIG.content,
+                invalidateUsers: true,
+              };
+            }
+          },
+          error: () => {},
+        });
       });
     });
   }

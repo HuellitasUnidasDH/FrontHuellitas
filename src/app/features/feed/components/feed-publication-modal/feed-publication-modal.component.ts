@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -135,9 +136,13 @@ export class FeedPublicationModalComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
-      if (!this.isOpen()) return;
+      const open = this.isOpen();
       const rep = this.editingReport();
-      this.initializeForm(rep, this.initialType());
+      const defaultType = this.initialType();
+      if (!open) return;
+      untracked(() => {
+        this.initializeForm(rep, defaultType);
+      });
     });
   }
 

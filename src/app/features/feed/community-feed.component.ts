@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink, RouterModule } from '@angular/router';
@@ -172,11 +173,13 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
     effect(() => {
       const currentPosts = this.allPosts();
       const currentColonias = this.colonias();
-      if (currentPosts.length > 0) {
-        this.feedCache.cachedPosts = currentPosts;
-        this.feedCache.saveLightweightSnapshot(currentPosts, currentColonias);
-      }
-      if (currentColonias.length > 0) this.feedCache.cachedColonias = currentColonias;
+      untracked(() => {
+        if (currentPosts.length > 0) {
+          this.feedCache.cachedPosts = currentPosts;
+          this.feedCache.saveLightweightSnapshot(currentPosts, currentColonias);
+        }
+        if (currentColonias.length > 0) this.feedCache.cachedColonias = currentColonias;
+      });
     });
 
     effect(() => {
@@ -192,12 +195,14 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
           !sightingOpen &&
           !lightboxOpen,
       );
-      this.scrollLock.setLocked('feed-adoption', adoptionOpen);
-      this.scrollLock.setLocked('feed-sighting', sightingOpen);
-      this.scrollLock.setLocked('feed-report', reportLostOpen);
-      this.scrollLock.setLocked('feed-lightbox', lightboxOpen);
-      this.scrollLock.setLocked('feed-moderation', moderationOpen);
-      this.scrollLock.setLocked('feed-push-wall', pushWallOpen);
+      untracked(() => {
+        this.scrollLock.setLocked('feed-adoption', adoptionOpen);
+        this.scrollLock.setLocked('feed-sighting', sightingOpen);
+        this.scrollLock.setLocked('feed-report', reportLostOpen);
+        this.scrollLock.setLocked('feed-lightbox', lightboxOpen);
+        this.scrollLock.setLocked('feed-moderation', moderationOpen);
+        this.scrollLock.setLocked('feed-push-wall', pushWallOpen);
+      });
     });
   }
 

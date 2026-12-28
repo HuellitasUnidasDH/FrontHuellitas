@@ -1,5 +1,5 @@
 // Service Worker Oficial de Huellitas PWA
-const CACHE_NAME = 'huellitas-pwa-v5';
+const CACHE_NAME = 'huellitas-pwa-v6';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

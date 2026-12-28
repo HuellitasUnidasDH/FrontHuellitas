@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed, effect } from '@angular/core';
+import { Injectable, inject, signal, computed, effect, untracked } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, tap, catchError, finalize, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -40,16 +40,18 @@ export class SocialNotificationService {
   constructor() {
     effect(() => {
       const isAuth = this.authService.isAuthenticated();
-      if (isAuth) {
-        this.loadNotifications().subscribe();
-        this.startPolling();
-      } else {
-        this.stopPolling();
-        this.knownNotificationIds.clear();
-        this.initialLoadCompleted = false;
-        this.notificationsSignal.set([]);
-        this.unreadCountSignal.set(0);
-      }
+      untracked(() => {
+        if (isAuth) {
+          this.loadNotifications().subscribe();
+          this.startPolling();
+        } else {
+          this.stopPolling();
+          this.knownNotificationIds.clear();
+          this.initialLoadCompleted = false;
+          this.notificationsSignal.set([]);
+          this.unreadCountSignal.set(0);
+        }
+      });
     });
   }
 
