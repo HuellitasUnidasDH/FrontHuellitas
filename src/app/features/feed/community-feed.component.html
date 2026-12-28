@@ -213,6 +213,19 @@
           </select>
 
           <div class="flex items-center gap-2">
+            <a
+              routerLink="/mapa"
+              class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500 hover:text-slate-950 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+              title="Ver mapa general de reportes en Dolores Hidalgo"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                <line x1="9" x2="9" y1="3" y2="18" />
+                <line x1="15" x2="15" y1="6" y2="21" />
+              </svg>
+              <span>Ver Mapa</span>
+            </a>
+
             <button
               type="button"
               (click)="toggleFiltersPanel()"
@@ -474,6 +487,12 @@
                     @if (post.lastSeenLocation) {
                       <span class="block text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2 mt-0.5">
                         {{ post.lastSeenLocation }}
+                      </span>
+                    }
+                    @if (hasMapLocation(post)) {
+                      <span class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                        <span>●</span>
+                        <span>Con pin en mapa</span>
                       </span>
                     }
                   </div>
@@ -1040,6 +1059,16 @@
                     </div>
                   }
                 </div>
+              }
+
+              @if (singlePostModeId() && post.kind === 'LOST_PET' && post.lostData) {
+                @defer (on viewport) {
+                  <app-report-detail-map [report]="post.lostData" />
+                } @placeholder {
+                  <div class="mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
+                    Cargando mapa interactivo…
+                  </div>
+                }
               }
             </article>
           }

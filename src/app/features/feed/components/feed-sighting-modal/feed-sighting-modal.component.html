@@ -101,6 +101,25 @@
         }
       </div>
 
+      <div class="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase">
+            Pin en el Mapa (Opcional)
+          </label>
+          <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+            Para trazar la ruta en la ficha
+          </span>
+        </div>
+        <app-location-picker-map
+          [latitude]="form.latitude"
+          [longitude]="form.longitude"
+          [autoLocate]="true"
+          [pinType]="report().type"
+          heightClass="h-44 sm:h-48"
+          (coordinatesChange)="onCoordinatesChange($event)"
+        />
+      </div>
+
       <div>
         <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
           @if (report().type === 'ANIMAL_HERIDO') {

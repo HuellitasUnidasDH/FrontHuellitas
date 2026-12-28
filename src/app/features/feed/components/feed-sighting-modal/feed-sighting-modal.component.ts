@@ -8,11 +8,12 @@ import { LostPetService } from '../../../../core/services/lost-pet.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { CameraController } from '../../../../core/utils/camera-controller.util';
 import { getSightingQuickChips } from '../../feed-mapper.util';
+import { LocationPickerMapComponent } from '../../../../shared/components/location-picker-map/location-picker-map.component';
 
 @Component({
   selector: 'app-feed-sighting-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LocationPickerMapComponent],
   templateUrl: './feed-sighting-modal.component.html',
 })
 export class FeedSightingModalComponent implements OnDestroy {
@@ -36,9 +37,19 @@ export class FeedSightingModalComponent implements OnDestroy {
 
   form = {
     locationDescription: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
     photoUrl: '',
     additionalNotes: '',
   };
+
+  onCoordinatesChange(coords: {
+    latitude: number | null;
+    longitude: number | null;
+  }): void {
+    this.form.latitude = coords.latitude;
+    this.form.longitude = coords.longitude;
+  }
 
   ngOnDestroy(): void {
     this.camera.stop();
@@ -113,6 +124,8 @@ export class FeedSightingModalComponent implements OnDestroy {
     const executeSighting = (photoUrl?: string) => {
       const payload = {
         locationDescription: this.form.locationDescription.trim().slice(0, 245),
+        latitude: this.form.latitude,
+        longitude: this.form.longitude,
         photoUrl: photoUrl || undefined,
         additionalNotes: this.form.additionalNotes.trim() || undefined,
       };
@@ -129,6 +142,8 @@ export class FeedSightingModalComponent implements OnDestroy {
             notifier: createdSighting?.notifier || currentUser || undefined,
             locationDescription:
               createdSighting?.locationDescription || payload.locationDescription,
+            latitude: createdSighting?.latitude ?? payload.latitude,
+            longitude: createdSighting?.longitude ?? payload.longitude,
             additionalNotes:
               createdSighting?.additionalNotes ?? payload.additionalNotes,
             photoUrl: createdSighting?.photoUrl ?? payload.photoUrl,

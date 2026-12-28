@@ -171,3 +171,103 @@ body.mobile-drawer-open .app-site-footer {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ============================================================ */
+/* Leaflet Custom Pins & Popups (Huellitas Interactive Maps)    */
+/* ============================================================ */
+.huellitas-pin-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.huellitas-map-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.45);
+  transition: transform 0.18s ease;
+}
+
+.huellitas-map-pin:hover {
+  transform: scale(1.12);
+}
+
+.huellitas-map-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 10px solid var(--pin-color, #10b981);
+}
+
+.huellitas-map-pin--sm {
+  width: 28px;
+  height: 28px;
+  border-width: 2.5px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.huellitas-map-pin--sm::after {
+  bottom: -7px;
+  border-left-width: 5px;
+  border-right-width: 5px;
+  border-top-width: 8px;
+}
+
+@keyframes huellitas-pin-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55), 0 8px 18px -4px rgba(15, 23, 42, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(225, 29, 72, 0), 0 8px 18px -4px rgba(15, 23, 42, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0), 0 8px 18px -4px rgba(15, 23, 42, 0.45);
+  }
+}
+
+.huellitas-map-pin--pulse {
+  animation: huellitas-pin-pulse 2s infinite;
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.35);
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+}
+
+.huellitas-user-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #0ea5e9;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.25), 0 4px 10px rgba(15, 23, 42, 0.35);
+}

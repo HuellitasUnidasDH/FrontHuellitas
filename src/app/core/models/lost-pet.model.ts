@@ -27,6 +27,8 @@ export interface PetSighting {
   notifier?: User;
   sightingDate: string;
   locationDescription: string;
+  latitude?: number | null;
+  longitude?: number | null;
   photoUrl?: string;
   additionalNotes?: string;
   createdAt: string;
@@ -44,6 +46,8 @@ export interface LostPetReport {
   coloniaId?: string;
   colonia?: Colonia;
   lastSeenLocation: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string;
   distinctiveFeatures: string;
   contactPhone?: string;
@@ -72,6 +76,8 @@ export interface CreateLostPetPayload {
   photos?: string[];
   coloniaId?: string;
   lastSeenLocation: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string;
   distinctiveFeatures: string;
   contactPhone?: string;
@@ -86,6 +92,8 @@ export interface CreateLostPetPayload {
 
 export interface CreateSightingPayload {
   locationDescription: string;
+  latitude?: number | null;
+  longitude?: number | null;
   photoUrl?: string;
   additionalNotes?: string;
 }

@@ -1,0 +1,247 @@
+<div class="max-w-7xl mx-auto px-3 sm:px-6 pb-8 space-y-4">
+  <!-- Header -->
+  <section class="liquid-glass rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="space-y-1 min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider">
+          {{ brand.city }}
+        </span>
+        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          {{ mappedEntries().length }} {{ mappedEntries().length === 1 ? 'reporte en el mapa' : 'reportes en el mapa' }}
+        </span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+        Mapa Interactivo de Reportes y Avistamientos
+      </h1>
+      <p class="text-xs text-slate-600 dark:text-slate-300">
+        Visualiza zonas de extravío, animales heridos, resguardos, campañas y líneas de tiempo de avistamientos.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap shrink-0">
+      <button
+        type="button"
+        (click)="locateUser()"
+        [disabled]="isLocating()"
+        class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-black shadow-sm cursor-pointer inline-flex items-center gap-1.5"
+      >
+        @if (isLocating()) {
+          <span class="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
+          <span>Ubicando…</span>
+        } @else {
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3" />
+            <path d="M12 19v3" />
+            <path d="M2 12h3" />
+            <path d="M19 12h3" />
+          </svg>
+          <span>Mi ubicación</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="centerOnDoloresHidalgo()"
+        class="px-3.5 py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer"
+      >
+        Centrar DH
+      </button>
+
+      <a
+        routerLink="/"
+        class="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:border-emerald-500 transition-colors"
+      >
+        ← Volver al Muro
+      </a>
+    </div>
+  </section>
+
+  <!-- Filters & Legend -->
+  <section class="liquid-glass rounded-3xl p-4 space-y-3">
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <button
+        type="button"
+        (click)="setCategory('ALL')"
+        [ngClass]="activeCategory() === 'ALL' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-black' : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold'"
+        class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors"
+      >
+        Todos
+      </button>
+      <button
+        type="button"
+        (click)="setCategory('ANIMAL_HERIDO')"
+        [ngClass]="activeCategory() === 'ANIMAL_HERIDO' ? 'bg-rose-600 text-white font-black' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold'"
+        class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors"
+      >
+        Animal herido
+      </button>
+      <button
+        type="button"
+        (click)="setCategory('SE_BUSCA')"
+        [ngClass]="activeCategory() === 'SE_BUSCA' ? 'bg-pink-600 text-white font-black' : 'bg-pink-500/10 text-pink-700 dark:text-pink-300 font-semibold'"
+        class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors"
+      >
+        Se busca / Perdido
+      </button>
+      <button
+        type="button"
+        (click)="setCategory('EN_RESGUARDO')"
+        [ngClass]="activeCategory() === 'EN_RESGUARDO' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300 font-semibold'"
+        class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors"
+      >
+        Encontrado / Resguardo
+      </button>
+      <button
+        type="button"
+        (click)="setCategory('CAMPANA_COMUNITARIA')"
+        [ngClass]="activeCategory() === 'CAMPANA_COMUNITARIA' ? 'bg-purple-600 text-white font-black' : 'bg-purple-500/12 text-purple-700 dark:text-purple-300 font-semibold'"
+        class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap cursor-pointer transition-colors"
+      >
+        Campañas
+      </button>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Buscar por nombre, calle o descripción..."
+        class="flex-1 px-3 py-2 text-xs rounded-xl liquid-glass-input text-slate-800 dark:text-white"
+      />
+
+      <select
+        [ngModel]="selectedColoniaId()"
+        (ngModelChange)="selectedColoniaId.set($event)"
+        class="sm:w-56 px-3 py-2 text-xs rounded-xl liquid-glass-input text-slate-800 dark:text-white cursor-pointer"
+      >
+        <option value="">Todas las colonias</option>
+        @for (col of colonias(); track col.id) {
+          <option [value]="col.id">{{ col.postalCode ? '[' + col.postalCode + '] ' : '' }}{{ col.name }}</option>
+        }
+      </select>
+
+      <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer whitespace-nowrap">
+        <input
+          type="checkbox"
+          [ngModel]="includeResolved()"
+          (ngModelChange)="includeResolved.set($event)"
+          class="rounded border-slate-300 text-emerald-500 focus:ring-emerald-500"
+        />
+        <span>Incluir resueltos</span>
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer whitespace-nowrap">
+        <input
+          type="checkbox"
+          [ngModel]="showMovementPaths()"
+          (ngModelChange)="showMovementPaths.set($event)"
+          class="rounded border-slate-300 text-emerald-500 focus:ring-emerald-500"
+        />
+        <span>Rutas de avistamiento</span>
+      </label>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+      <div class="flex flex-wrap items-center gap-3">
+        @for (item of legendItems; track item.key) {
+          <span class="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
+            <span
+              class="w-3 h-3 rounded-full border-2 border-white shadow-sm shrink-0"
+              [style.background]="item.color"
+              [class.animate-pulse]="item.pulse"
+            ></span>
+            <span>{{ item.label }}</span>
+          </span>
+        }
+      </div>
+
+      @if (unmappedReportsCount() > 0) {
+        <span class="text-[10px] text-slate-500 dark:text-slate-400">
+          {{ unmappedReportsCount() }} {{ unmappedReportsCount() === 1 ? 'publicación antigua aún no tiene pin en el mapa' : 'publicaciones antiguas aún no tienen pin en el mapa' }}.
+        </span>
+      }
+    </div>
+  </section>
+
+  <!-- Main Map + Side List -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-8 liquid-glass rounded-3xl p-2 sm:p-2.5">
+      <div class="relative h-[56vh] sm:h-[64vh] lg:h-[68vh] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 isolate z-0">
+        <div #mapContainer class="w-full h-full"></div>
+        @if (isLoading()) {
+          <div class="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px] flex items-center justify-center z-20">
+            <div class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 shadow-xl flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-white">
+              <span class="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></span>
+              <span>Cargando reportes en el mapa…</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <aside class="lg:col-span-4 liquid-glass rounded-3xl p-4 space-y-3 lg:max-h-[71vh] lg:overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-black text-slate-900 dark:text-white">
+          Reportes en pantalla ({{ mappedEntries().length }})
+        </h2>
+        @if (activeCategory() !== 'ALL' || selectedColoniaId() || searchQuery().trim() || includeResolved()) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+          >
+            Limpiar
+          </button>
+        }
+      </div>
+
+      @if (!isLoading() && mappedEntries().length === 0) {
+        <div class="p-6 rounded-2xl bg-slate-100/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <p class="font-bold text-slate-800 dark:text-slate-200">
+            No hay pines con los filtros actuales
+          </p>
+          <p>
+            Prueba activar "Incluir resueltos", cambiar de categoría o publicar un nuevo reporte con pin en el mapa.
+          </p>
+        </div>
+      } @else {
+        <div class="space-y-2">
+          @for (entry of mappedEntries(); track entry.report.id) {
+            <button
+              type="button"
+              (click)="focusReport(entry.report.id)"
+              [ngClass]="selectedReportId() === entry.report.id ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40' : 'border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-emerald-500/40'"
+              class="w-full p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-2.5"
+            >
+              <span
+                class="w-3 h-3 rounded-full shrink-0 mt-1.5"
+                [style.background]="getPinMeta(entry.report).colorHex"
+              ></span>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-slate-900 dark:text-white truncate">
+                    {{ entry.report.petName || entry.report.species }}
+                  </span>
+                  <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                    {{ entry.timeline.length }} {{ entry.timeline.length === 1 ? 'pin' : 'pines' }}
+                  </span>
+                </div>
+                <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 truncate">
+                  {{ getPinMeta(entry.report).label }}
+                </p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  {{ entry.report.colonia?.name ? entry.report.colonia?.name + ' · ' : '' }}{{ entry.report.lastSeenLocation }}
+                </p>
+                <p class="text-[10px] text-slate-400">
+                  {{ formatDate(entry.report.createdAt) }}
+                </p>
+              </div>
+            </button>
+          }
+        </div>
+      }
+    </aside>
+  </section>
+</div>

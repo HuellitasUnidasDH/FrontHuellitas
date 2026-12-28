@@ -394,6 +394,34 @@
                       }
                     </div>
 
+                    <!-- Pin Interactivo en Mapa (GPS automático + selección manual) -->
+                    @if (reportLostForm.type !== 'EN_ADOPCION') {
+                      <div class="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase">
+                            Ubicación en el Mapa (Opcional)
+                          </label>
+                          <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                            Se marca tu GPS y puedes moverlo
+                          </span>
+                        </div>
+                        @defer (when isReportLostModalOpen()) {
+                          <app-location-picker-map
+                            [latitude]="reportLostForm.latitude"
+                            [longitude]="reportLostForm.longitude"
+                            [autoLocate]="!editingReportId()"
+                            [pinType]="reportLostForm.type"
+                            heightClass="h-52 sm:h-56"
+                            (coordinatesChange)="onLocationCoordinatesChange($event)"
+                          />
+                        }
+                      </div>
+                    } @else {
+                      <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-800 dark:text-emerald-300">
+                        Por privacidad, las publicaciones de adopción muestran únicamente la colonia y no fijan un domicilio exacto en el mapa público.
+                      </div>
+                    }
+
                     <div class="pt-2 flex gap-2">
                       <button
                         type="button"

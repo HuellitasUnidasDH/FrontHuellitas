@@ -39,11 +39,12 @@ import {
   getPostTypeMetadata,
   normalizePhotosList,
 } from '../../feed-mapper.util';
+import { LocationPickerMapComponent } from '../../../../shared/components/location-picker-map/location-picker-map.component';
 
 @Component({
   selector: 'app-feed-publication-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, LocationPickerMapComponent],
   templateUrl: './feed-publication-modal.component.html',
 })
 export class FeedPublicationModalComponent implements OnDestroy {
@@ -95,6 +96,8 @@ export class FeedPublicationModalComponent implements OnDestroy {
     gender: '',
     coloniaId: '',
     lastSeenLocation: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
     incidentDate: new Date().toISOString().split('T')[0],
     distinctiveFeatures: '',
     approximateAge: '',
@@ -171,6 +174,8 @@ export class FeedPublicationModalComponent implements OnDestroy {
         gender: rep.gender || '',
         coloniaId: rep.coloniaId || '',
         lastSeenLocation: rep.lastSeenLocation || '',
+        latitude: rep.latitude ?? null,
+        longitude: rep.longitude ?? null,
         distinctiveFeatures: rep.distinctiveFeatures || '',
         energyLevel: '',
         goodWithKids: rep.goodWithKids ?? null,
@@ -197,6 +202,8 @@ export class FeedPublicationModalComponent implements OnDestroy {
         gender: '',
         coloniaId: '',
         lastSeenLocation: '',
+        latitude: null,
+        longitude: null,
         incidentDate: new Date().toISOString().split('T')[0],
         distinctiveFeatures: '',
         approximateAge: '',
@@ -243,6 +250,14 @@ export class FeedPublicationModalComponent implements OnDestroy {
 
   openPosterModalForReport(report: LostPetReport): void {
     this.openPosterForReport.emit(report);
+  }
+
+  onLocationCoordinatesChange(coords: {
+    latitude: number | null;
+    longitude: number | null;
+  }): void {
+    this.reportLostForm.latitude = coords.latitude;
+    this.reportLostForm.longitude = coords.longitude;
   }
 
   setModalPublicationType(type: LostPetType): void {
@@ -502,6 +517,12 @@ export class FeedPublicationModalComponent implements OnDestroy {
         gender: isCampana ? undefined : this.reportLostForm.gender.trim() || undefined,
         coloniaId: this.reportLostForm.coloniaId || undefined,
         lastSeenLocation: this.reportLostForm.lastSeenLocation.trim(),
+        latitude: isCampana || this.reportLostForm.type !== 'EN_ADOPCION'
+          ? this.reportLostForm.latitude
+          : null,
+        longitude: isCampana || this.reportLostForm.type !== 'EN_ADOPCION'
+          ? this.reportLostForm.longitude
+          : null,
         incidentDate:
           this.reportLostForm.incidentDate || new Date().toISOString().split('T')[0],
         distinctiveFeatures: this.reportLostForm.distinctiveFeatures.trim(),

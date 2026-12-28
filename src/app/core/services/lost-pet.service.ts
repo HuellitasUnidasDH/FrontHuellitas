@@ -26,6 +26,7 @@ export class LostPetService {
     coloniaId?: string;
     species?: string;
     search?: string;
+    limit?: number;
   }): Observable<LostPetReport[]> {
     let params = new HttpParams();
     if (filters?.type) params = params.set('type', filters.type);
@@ -33,6 +34,7 @@ export class LostPetService {
     if (filters?.coloniaId) params = params.set('coloniaId', filters.coloniaId);
     if (filters?.species) params = params.set('species', filters.species);
     if (filters?.search) params = params.set('search', filters.search);
+    if (filters?.limit) params = params.set('limit', String(filters.limit));
 
     return this.http.get<ApiResponse<LostPetReport[]>>(this.URL, { params }).pipe(map((r) => r.data));
   }

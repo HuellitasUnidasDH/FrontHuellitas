@@ -33,6 +33,11 @@ export const routes: Routes = [
       import('./features/feed/community-feed.component').then((m) => m.CommunityFeedComponent),
   },
   {
+    path: 'mapa',
+    loadComponent: () =>
+      import('./features/map/community-map.component').then((m) => m.CommunityMapComponent),
+  },
+  {
     path: 'aliados',
     loadComponent: () =>
       import('./features/allies/allies-directory.component').then((m) => m.AlliesDirectoryComponent),

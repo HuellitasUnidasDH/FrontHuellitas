@@ -60,6 +60,7 @@ import { FeedCacheService } from './feed-cache.service';
 import { FeedLightboxModalComponent } from './components/feed-lightbox-modal/feed-lightbox-modal.component';
 import { FeedSightingModalComponent } from './components/feed-sighting-modal/feed-sighting-modal.component';
 import { FeedPublicationModalComponent } from './components/feed-publication-modal/feed-publication-modal.component';
+import { ReportDetailMapComponent } from '../../shared/components/report-detail-map/report-detail-map.component';
 
 @Component({
   selector: 'app-community-feed',
@@ -75,6 +76,7 @@ import { FeedPublicationModalComponent } from './components/feed-publication-mod
     FeedLightboxModalComponent,
     FeedSightingModalComponent,
     FeedPublicationModalComponent,
+    ReportDetailMapComponent,
   ],
   templateUrl: './community-feed.component.html',
 })
@@ -1127,7 +1129,15 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       posts.map((p) => {
         if (p.id !== postId) return p;
         const updatedSightings = [...(p.sightings || []), enrichedSighting];
-        return { ...p, sightings: updatedSightings, reportsCount: updatedSightings.length };
+        const updatedLostData = p.lostData
+          ? { ...p.lostData, sightings: updatedSightings }
+          : p.lostData;
+        return {
+          ...p,
+          sightings: updatedSightings,
+          reportsCount: updatedSightings.length,
+          lostData: updatedLostData,
+        };
       }),
     );
     this.highlightedPostId.set(postId);
@@ -1141,6 +1151,16 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   canDeleteSighting(sighting: PetSighting): boolean {
     const user = this.authService.currentUser();
     return Boolean(user && (user.role === 'ADMIN' || (sighting.notifierId || sighting.notifier?.id) === user.id));
+  }
+
+  hasMapLocation(post: FeedPost): boolean {
+    if (post.kind !== 'LOST_PET' || !post.lostData) return false;
+    if (post.lostData.latitude != null && post.lostData.longitude != null) {
+      return true;
+    }
+    return Boolean(
+      post.sightings?.some((s) => s.latitude != null && s.longitude != null),
+    );
   }
 
   async deleteSightingReport(post: FeedPost, sighting: PetSighting): Promise<void> {
@@ -1160,7 +1180,15 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
           posts.map((p) => {
             if (p.id !== post.id) return p;
             const remaining = (p.sightings || []).filter((s) => s.id !== sighting.id);
-            return { ...p, sightings: remaining, reportsCount: Math.max(1, remaining.length) };
+            const updatedLostData = p.lostData
+              ? { ...p.lostData, sightings: remaining }
+              : p.lostData;
+            return {
+              ...p,
+              sightings: remaining,
+              reportsCount: Math.max(1, remaining.length),
+              lostData: updatedLostData,
+            };
           }),
         );
         this.notify.success('Reporte eliminado de la bitácora');
