@@ -1,0 +1,270 @@
+<div
+  class="fixed inset-0 z-[80] flex items-start sm:items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md animate-fadeIn overflow-y-auto overscroll-contain"
+  (click)="close()"
+>
+  <div
+    class="liquid-glass rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl relative border border-rose-500/30 space-y-4 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain"
+    (click)="$event.stopPropagation()"
+  >
+    <button
+      type="button"
+      (click)="close()"
+      class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer text-sm font-bold"
+    >
+      ✕
+    </button>
+
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @if (report().type === 'ANIMAL_HERIDO') {
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          } @else if (report().type === 'EN_RESGUARDO') {
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          } @else {
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          }
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+          @if (report().type === 'ANIMAL_HERIDO') {
+            Brindar Ayuda: {{ report().petName || 'Animal Herido' }}
+          } @else if (report().type === 'EN_RESGUARDO') {
+            Reclamar Mascota o Apoyar Resguardo
+          } @else {
+            Reportar Avistamiento de {{ report().petName || 'Mascota' }}
+          }
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          @if (report().type === 'ANIMAL_HERIDO') {
+            Tu reporte quedará visible en la Bitácora de la publicación y notificará al autor de inmediato.
+          } @else if (report().type === 'EN_RESGUARDO') {
+            Indica si reconoces a tu mascota o si deseas apoyar con hogar temporal / alimento.
+          } @else {
+            Tu aviso aparecerá en la Bitácora de la tarjeta y notificará a su familia de inmediato.
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <span class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
+        Selección rápida (toca una opción o escribe abajo):
+      </span>
+      <div class="flex flex-wrap gap-1.5">
+        @for (chip of quickChips(); track chip) {
+          <button
+            type="button"
+            (click)="selectQuickChip(chip)"
+            [ngClass]="form.locationDescription === chip
+              ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-black shadow-sm'
+              : 'bg-white/70 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-emerald-500'"
+            class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 text-left"
+          >
+            {{ chip }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="space-y-3 text-xs">
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
+          @if (report().type === 'ANIMAL_HERIDO') {
+            ¿Qué ayuda ofreces o en qué ubicación exacta sigue? *
+          } @else if (report().type === 'EN_RESGUARDO') {
+            ¿Es tu mascota o cómo deseas apoyar? *
+          } @else {
+            ¿Dónde lo viste? (Calle, colonia o punto de referencia en Dolores Hgo.) *
+          }
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="form.locationDescription"
+          [placeholder]="
+            report().type === 'ANIMAL_HERIDO'
+              ? 'Ej: Voy en camino con transportadora / Sigue frente a la tienda de C. Guanajuato...'
+              : report().type === 'EN_RESGUARDO'
+                ? 'Ej: ¡Es mi perrito! Se salió ayer en Col. Lindavista / Ofrezco croquetas...'
+                : 'Ej: Pasando la glorieta de la Alameda, frente a la farmacia...'
+          "
+          [class.border-rose-500]="attempted() && !form.locationDescription.trim()"
+          class="w-full px-3 py-2 text-xs rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
+        />
+        @if (attempted() && !form.locationDescription.trim()) {
+          <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">
+            Este campo es obligatorio para publicar en la bitácora.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
+          @if (report().type === 'ANIMAL_HERIDO') {
+            Detalles adicionales para coordinarse (horario, teléfono o estado)
+          } @else if (report().type === 'EN_RESGUARDO') {
+            Señas particulares, pruebas o detalles de contacto
+          } @else {
+            Notas adicionales (¿Hacia dónde iba? ¿En qué estado estaba?)
+          }
+        </label>
+        <textarea
+          [(ngModel)]="form.additionalNotes"
+          rows="3"
+          [placeholder]="
+            report().type === 'ANIMAL_HERIDO'
+              ? 'Ej: Llego en 15 minutos, tengo auto para llevarlo al veterinario...'
+              : report().type === 'EN_RESGUARDO'
+                ? 'Ej: Tiene una manchita en la pata derecha y responde al nombre de Toby...'
+                : 'Ej: Iba caminando despacio en dirección al mercado, se veía asustado...'
+          "
+          class="w-full px-3 py-2 text-xs rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
+          Fotografía de evidencia (Opcional)
+        </label>
+        <div class="flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 mb-2 gap-1 text-[11px] font-bold">
+          <button
+            type="button"
+            (click)="setPhotoSource('FILE')"
+            [ngClass]="{ 'bg-rose-500 text-white shadow': photoSource() === 'FILE', 'text-slate-600 dark:text-slate-400': photoSource() !== 'FILE' }"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center"
+          >
+            Dispositivo
+          </button>
+          <button
+            type="button"
+            (click)="setPhotoSource('CAMERA')"
+            [ngClass]="{ 'bg-rose-500 text-white shadow': photoSource() === 'CAMERA', 'text-slate-600 dark:text-slate-400': photoSource() !== 'CAMERA' }"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center"
+          >
+            Usar Cámara
+          </button>
+          <button
+            type="button"
+            (click)="setPhotoSource('URL')"
+            [ngClass]="{ 'bg-rose-500 text-white shadow': photoSource() === 'URL', 'text-slate-600 dark:text-slate-400': photoSource() !== 'URL' }"
+            class="flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center"
+          >
+            Enlace URL
+          </button>
+        </div>
+
+        @if (photoSource() === 'FILE') {
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-rose-500 rounded-2xl p-3 cursor-pointer bg-white/40 dark:bg-slate-900/40 text-center gap-1">
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Seleccionar foto desde celular o PC</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              (change)="onFileSelected($event)"
+              class="hidden"
+            />
+          </label>
+        } @else if (photoSource() === 'CAMERA') {
+          <div class="rounded-2xl border border-rose-500/30 bg-slate-900/90 p-3 space-y-2.5 text-center">
+            @if (camera.isActive()) {
+              <div class="relative rounded-xl overflow-hidden bg-black aspect-video max-h-56 mx-auto border border-white/15">
+                <video
+                  id="sightingCameraVideo"
+                  autoplay
+                  playsinline
+                  muted
+                  class="w-full h-full object-cover"
+                ></video>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  (click)="captureFromCamera()"
+                  class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white text-xs font-black shadow-md cursor-pointer transition-all active:scale-95"
+                >
+                  Tomar Foto Ahora
+                </button>
+                <button
+                  type="button"
+                  (click)="camera.toggleFacingMode('sightingCameraVideo')"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer transition-colors"
+                >
+                  Girar cámara
+                </button>
+              </div>
+            } @else {
+              @if (camera.error()) {
+                <p class="text-[11px] text-amber-300 font-semibold px-2">
+                  {{ camera.error() }}
+                </p>
+              }
+              <div class="flex flex-wrap items-center justify-center gap-2 py-1">
+                <button
+                  type="button"
+                  (click)="startCamera()"
+                  class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black cursor-pointer transition-all"
+                >
+                  Encender cámara en vivo
+                </button>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-white/15 cursor-pointer transition-all">
+                  Abrir cámara del teléfono
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    capture="environment"
+                    (change)="onFileSelected($event)"
+                    class="hidden"
+                  />
+                </label>
+              </div>
+            }
+          </div>
+        } @else {
+          <input
+            type="url"
+            [(ngModel)]="form.photoUrl"
+            (ngModelChange)="photoPreview.set($event)"
+            placeholder="https://... o enlace directo"
+            class="w-full px-3 py-2 text-xs rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-rose-500"
+          />
+        }
+
+        @if (photoPreview() || form.photoUrl) {
+          <div class="mt-2 p-2 rounded-xl bg-white/60 dark:bg-slate-900/60 border border-rose-500/30 flex items-center gap-2">
+            <img
+              [src]="photoPreview() || form.photoUrl"
+              alt="Foto avistamiento"
+              class="w-12 h-12 rounded-lg object-cover"
+            />
+            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Foto lista para adjuntar</span>
+          </div>
+        }
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button
+          type="button"
+          (click)="submit()"
+          [disabled]="isSubmitting()"
+          class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-xs shadow-lg shadow-rose-500/25 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+        >
+          @if (isSubmitting()) {
+            <span>Guardando en bitácora...</span>
+          } @else if (report().type === 'ANIMAL_HERIDO') {
+            <span>Publicar Ayuda en la Bitácora</span>
+          } @else if (report().type === 'EN_RESGUARDO') {
+            <span>Publicar Aviso en la Bitácora</span>
+          } @else {
+            <span>Publicar Avistamiento en la Bitácora</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

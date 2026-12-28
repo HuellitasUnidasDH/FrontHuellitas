@@ -9,6 +9,10 @@ import {
   SocialNotificationType,
 } from '../../core/models/social-notification.model';
 import { BRAND_CONFIG } from '../../core/constants/brand.constants';
+import {
+  formatRelativeTimeShort,
+  sanitizeInternalPath,
+} from '../../core/utils/app-helpers.util';
 import { PushSettingsCardComponent } from './push-settings-card.component';
 
 type NotificationFilterTab =
@@ -601,7 +605,7 @@ export class NotificationsComponent implements OnInit {
         return `/adopciones/${item.entityId}`;
       }
     }
-    return item.targetUrl || '/';
+    return sanitizeInternalPath(item.targetUrl, '/');
   }
 
   onMarkSingleRead(event: Event, item: SocialNotification): void {
@@ -689,19 +693,6 @@ export class NotificationsComponent implements OnInit {
   }
 
   getTimeAgo(dateStr: string): string {
-    if (!dateStr) return 'Hace un momento';
-    const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-    if (diffSec < 60) return 'Justo ahora';
-    const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `Hace ${diffMin} min`;
-    const diffHrs = Math.floor(diffMin / 60);
-    if (diffHrs < 24) return `Hace ${diffHrs} h`;
-    const diffDays = Math.floor(diffHrs / 24);
-    if (diffDays === 1) return 'Ayer';
-    if (diffDays < 7) return `Hace ${diffDays} días`;
-    return new Date(dateStr).toLocaleDateString('es-MX', {
-      day: 'numeric',
-      month: 'short',
-    });
+    return formatRelativeTimeShort(dateStr, 'verbose');
   }
 }

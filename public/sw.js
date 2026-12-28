@@ -1,5 +1,5 @@
 // Service Worker Oficial de Huellitas PWA
-const CACHE_NAME = 'huellitas-pwa-v4';
+const CACHE_NAME = 'huellitas-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,43 @@ const STATIC_ASSETS = [
   '/icons/icon-512x512.png',
   '/sounds/iphone-bell.wav'
 ];
+
+function sanitizeSwInternalPath(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.includes('\\')) {
+    return '/';
+  }
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return '/';
+  }
+  try {
+    const parsed = new URL(trimmed, self.location.origin);
+    if (parsed.origin !== self.location.origin) return '/';
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return '/';
+  }
+}
+
+function sanitizeSwMediaUrl(rawUrl, fallback) {
+  if (!rawUrl || typeof rawUrl !== 'string') return fallback;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('\\')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fallback below
+  }
+  return fallback;
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -33,21 +70,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Estrategia Network-First para garantizar datos en tiempo real y soporte PWA
+// Estrategia Network-First solo para recursos same-origin (excluye /api/)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || req.url.includes('/api/v1/')) {
+  if (req.method !== 'GET') {
+    return;
+  }
+
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return;
+  }
+
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
 
   event.respondWith(
     fetch(req)
-      .then((networkRes) => {
-        return networkRes;
-      })
-      .catch(() => {
-        return caches.match(req).then((cachedRes) => cachedRes || caches.match('/index.html'));
-      })
+      .then((networkRes) => networkRes)
+      .catch(() =>
+        caches.match(req).then((cachedRes) => {
+          if (cachedRes) return cachedRes;
+          if (req.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
+          return Response.error();
+        })
+      )
   );
 });
 
@@ -63,15 +115,17 @@ self.addEventListener('push', (event) => {
     data = { title: 'Huellitas', body: event.data ? event.data.text() : '' };
   }
 
-  const title = data.title || 'Huellitas';
-  const targetUrl = data.url || '/';
+  const title = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Huellitas';
+  const targetUrl = sanitizeSwInternalPath(data.url);
+  const safeIcon = sanitizeSwMediaUrl(data.icon, '/icons/icon-192x192.png');
+  const safeImage = sanitizeSwMediaUrl(data.image, undefined);
 
   const options = {
-    body: data.body || '',
-    icon: data.icon || '/icons/icon-192x192.png',
+    body: typeof data.body === 'string' ? data.body : '',
+    icon: safeIcon,
     // badge se omite deliberadamente para evitar que Windows 11 o Android
     // conviertan imágenes a color en siluetas negras distorsionadas.
-    image: data.image || undefined,
+    image: safeImage,
     // Tag único por mensaje para que Windows/Android siempre reproduzca sonido y saque el banner
     tag: data.tag ? `${data.tag}-${Date.now()}` : `huellitas-${Date.now()}`,
     renotify: true,
@@ -127,15 +181,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const rawUrl = (event.notification.data && event.notification.data.url) || '/';
-  let targetUrl = '/';
-  try {
-    const parsed = new URL(String(rawUrl), self.location.origin);
-    if (parsed.origin === self.location.origin) {
-      targetUrl = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    }
-  } catch {
-    targetUrl = '/';
-  }
+  const targetUrl = sanitizeSwInternalPath(rawUrl);
 
   event.waitUntil(
     self.clients

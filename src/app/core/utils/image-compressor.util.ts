@@ -3,21 +3,41 @@
  * Prevents GPU saturation and mobile freezing by resizing massive camera photos (4000x3000px, 15MB)
  * down to optimal web resolution (max 1600px, ~200-350KB) before previewing or uploading.
  */
+export const ALLOWED_RASTER_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
+
+export const INVALID_IMAGE_ERROR_MESSAGE =
+  'Formato o tamaño de imagen no permitido. Usa JPG, PNG, WEBP o GIF de máximo 15 MB.';
+
+export function validateRasterImageFile(file: File): string | null {
+  const mime = (file?.type || '').toLowerCase();
+  if (!ALLOWED_RASTER_IMAGE_TYPES.has(mime) || file.size <= 0 || file.size > MAX_RAW_IMAGE_BYTES) {
+    return INVALID_IMAGE_ERROR_MESSAGE;
+  }
+  return null;
+}
+
 export async function compressAndResizeImage(
   file: File,
   maxWidth = 1600,
   maxHeight = 1600,
-  quality = 0.82
+  quality = 0.82,
 ): Promise<{ file: File; objectUrl: string }> {
-  return new Promise((resolve) => {
-    // If not an image, return raw
-    if (!file.type.startsWith('image/')) {
-      resolve({ file, objectUrl: URL.createObjectURL(file) });
-      return;
-    }
+  const validationError = validateRasterImageFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
 
-    // If already small SVG or small gif, skip compression
-    if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
+  return new Promise((resolve) => {
+    // Preserve animated GIFs without re-encoding them into static frames.
+    if (file.type.toLowerCase() === 'image/gif') {
       resolve({ file, objectUrl: URL.createObjectURL(file) });
       return;
     }
@@ -47,7 +67,6 @@ export async function compressAndResizeImage(
       const ctx = canvas.getContext('2d');
 
       if (!ctx) {
-        // Fallback if canvas context fails
         const fallbackUrl = URL.createObjectURL(file);
         resolve({ file, objectUrl: fallbackUrl });
         return;
@@ -58,7 +77,6 @@ export async function compressAndResizeImage(
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Prefer WebP if supported, fallback to JPEG
       const outputFormat = 'image/jpeg';
       canvas.toBlob(
         (blob) => {
@@ -78,14 +96,14 @@ export async function compressAndResizeImage(
           resolve({ file: compressedFile, objectUrl: finalObjectUrl });
         },
         outputFormat,
-        quality
+        quality,
       );
     };
 
     img.onerror = () => {
       URL.revokeObjectURL(tempUrl);
       const fallbackUrl = URL.createObjectURL(file);
-      resolve({ file, previewUrl: fallbackUrl, objectUrl: fallbackUrl } as any);
+      resolve({ file, objectUrl: fallbackUrl });
     };
 
     img.src = tempUrl;

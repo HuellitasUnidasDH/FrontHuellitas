@@ -9,16 +9,34 @@ const DEFAULT_PUBLIC_ORIGIN = (
 ).replace(/\/+$/, '');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ALLOWED_PUBLIC_HOSTS = new Set([
+  'huellitas-unidas-dh.vercel.app',
+  'huellitas-sand.vercel.app',
+  'localhost',
+  '127.0.0.1',
+]);
+
+try {
+  const defaultHost = new URL(DEFAULT_PUBLIC_ORIGIN).hostname.toLowerCase();
+  if (defaultHost) {
+    ALLOWED_PUBLIC_HOSTS.add(defaultHost);
+  }
+} catch {
+  // Keep built-in allowlist if DEFAULT_PUBLIC_ORIGIN is malformed.
+}
+
+const MAX_BASE64_IMAGE_CHARS = 6 * 1024 * 1024;
+const PRIVATE_HOST_REGEX =
+  /^(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|0\.0\.0\.0|\[?::1\]?|.*\.local|.*\.internal)$/i;
+
 function resolveSafeOrigin(req) {
   const rawHostHeader = String(
     req.headers['x-forwarded-host'] || req.headers.host || '',
-  ).trim();
+  )
+    .split(',')[0]
+    .trim();
   const hostWithoutPort = rawHostHeader.split(':')[0].toLowerCase();
-  const isTrustedHost =
-    hostWithoutPort === 'huellitas-sand.vercel.app' ||
-    /^huellitas-[a-z0-9-]+\.vercel\.app$/.test(hostWithoutPort) ||
-    hostWithoutPort === 'localhost' ||
-    hostWithoutPort === '127.0.0.1';
+  const isTrustedHost = ALLOWED_PUBLIC_HOSTS.has(hostWithoutPort);
 
   if (isTrustedHost && /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(rawHostHeader)) {
     const protocol =
@@ -28,6 +46,24 @@ function resolveSafeOrigin(req) {
     return `${protocol}://${rawHostHeader}`;
   }
   return DEFAULT_PUBLIC_ORIGIN;
+}
+
+function isSafePublicHttpsImageUrl(parsedUrl, safeOrigin) {
+  if (!parsedUrl || parsedUrl.username || parsedUrl.password) return false;
+  if (parsedUrl.origin === safeOrigin) {
+    return !parsedUrl.pathname.startsWith('/api/og');
+  }
+  if (parsedUrl.protocol !== 'https:') return false;
+  const hostname = parsedUrl.hostname.toLowerCase();
+  if (!hostname || PRIVATE_HOST_REGEX.test(hostname)) return false;
+  return true;
+}
+
+function isAllowedOgImageRedirect(parsedUrl, safeOrigin) {
+  if (!isSafePublicHttpsImageUrl(parsedUrl, safeOrigin)) return false;
+  if (parsedUrl.origin === safeOrigin) return true;
+  const hostname = parsedUrl.hostname.toLowerCase();
+  return hostname.endsWith('.supabase.co') || hostname.endsWith('.supabase.in');
 }
 
 function escapeHtml(str) {
@@ -60,6 +96,8 @@ function getReportBadgeTitle(rep) {
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader('Vary', 'Host, X-Forwarded-Host');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
     const origin = resolveSafeOrigin(req);
 
@@ -140,7 +178,11 @@ module.exports = async function handler(req, res) {
     if (mode === 'image') {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Security-Policy', "default-src 'none'");
-      if (rawImageUrl && rawImageUrl.startsWith('data:image/')) {
+      if (
+        rawImageUrl &&
+        rawImageUrl.startsWith('data:image/') &&
+        rawImageUrl.length <= MAX_BASE64_IMAGE_CHARS
+      ) {
         const matches = rawImageUrl.match(
           /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/i,
         );
@@ -155,7 +197,7 @@ module.exports = async function handler(req, res) {
       if (rawImageUrl) {
         try {
           const parsedImgUrl = new URL(rawImageUrl, origin);
-          if (parsedImgUrl.protocol === 'https:' || parsedImgUrl.protocol === 'http:') {
+          if (isAllowedOgImageRedirect(parsedImgUrl, origin)) {
             return res.redirect(302, parsedImgUrl.toString());
           }
         } catch {
@@ -170,17 +212,23 @@ module.exports = async function handler(req, res) {
     if (
       hasValidUuid &&
       rawImageUrl &&
+      rawImageUrl.length <= MAX_BASE64_IMAGE_CHARS &&
       /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(rawImageUrl)
     ) {
       finalOgImage = `${origin}/api/og?mode=image&type=${encodeURIComponent(
         rawType,
       )}&id=${encodeURIComponent(`${idPrefix}${cleanUuid}`)}`;
-    } else if (rawImageUrl && rawImageUrl.startsWith('/') && !rawImageUrl.startsWith('//')) {
+    } else if (
+      rawImageUrl &&
+      rawImageUrl.startsWith('/') &&
+      !rawImageUrl.startsWith('//') &&
+      !rawImageUrl.includes('\\')
+    ) {
       finalOgImage = `${origin}${rawImageUrl}`;
     } else if (rawImageUrl) {
       try {
         const parsedOg = new URL(rawImageUrl);
-        if (parsedOg.protocol === 'https:' || parsedOg.protocol === 'http:') {
+        if (isSafePublicHttpsImageUrl(parsedOg, origin)) {
           finalOgImage = parsedOg.toString();
         }
       } catch {
@@ -192,7 +240,6 @@ module.exports = async function handler(req, res) {
     const safeDesc = escapeHtml(description.slice(0, 300));
     const safeImage = escapeHtml(finalOgImage);
     const safeUrl = escapeHtml(canonicalUrl);
-    const safeJsonPath = JSON.stringify(canonicalPath).replace(/</g, '\\u003c');
 
     const html = `<!doctype html>
 <html lang="es">
@@ -213,20 +260,32 @@ module.exports = async function handler(req, res) {
   <meta name="twitter:title" content="${safeTitle}">
   <meta name="twitter:description" content="${safeDesc}">
   <meta name="twitter:image" content="${safeImage}">
+  <meta http-equiv="refresh" content="0;url=${safeUrl}">
   <link rel="canonical" href="${safeUrl}">
 </head>
 <body>
   <p>Redirigiendo a <a href="${safeUrl}">${safeTitle}</a>...</p>
-  <script>window.location.replace(${safeJsonPath});</script>
 </body>
 </html>`;
 
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+    );
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
     return res.status(200).send(html);
-  } catch (err) {
+  } catch {
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    );
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.status(200).send(`<!doctype html><html><head><title>Huellitas Unidas DH</title></head><body><script>window.location.replace("/");</script></body></html>`);
+    return res
+      .status(200)
+      .send(
+        `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Huellitas Unidas DH</title><meta http-equiv="refresh" content="0;url=/"></head><body><p>Redirigiendo a <a href="/">Huellitas Unidas DH</a>...</p></body></html>`,
+      );
   }
 };
 

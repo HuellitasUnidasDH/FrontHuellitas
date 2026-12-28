@@ -1,0 +1,63 @@
+    :host {
+      display: block;
+    }
+
+    .active-nav-tab {
+      color: #059669 !important;
+    }
+
+    :host-context(.dark) .active-nav-tab {
+      color: #34d399 !important;
+    }
+
+    .active-nav-tab .tab-indicator {
+      opacity: 1 !important;
+    }
+
+    .active-nav-tab-admin {
+      color: #e11d48 !important;
+    }
+
+    :host-context(.dark) .active-nav-tab-admin {
+      color: #fb7185 !important;
+    }
+
+    .active-nav-tab-admin .tab-indicator {
+      opacity: 1 !important;
+    }
+
+    /* Mobile Bottom Dock Active States */
+    .mobile-dock-active {
+      color: #059669 !important;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    :host-context(.dark) .mobile-dock-active {
+      color: #34d399 !important;
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    .mobile-dock-active-admin {
+      color: #e11d48 !important;
+      background: rgba(225, 29, 72, 0.12);
+    }
+
+    :host-context(.dark) .mobile-dock-active-admin {
+      color: #fb7185 !important;
+      background: rgba(225, 29, 72, 0.18);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fadeIn {
+      animation: fadeIn 0.15s ease-out forwards;
+    }

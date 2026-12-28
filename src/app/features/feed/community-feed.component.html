@@ -1,0 +1,1346 @@
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 space-y-6">
+
+      <!-- ======================================================== -->
+      <!-- Píldora Flotante FIJA en Pantalla (Visible aunque bajes) -->
+      <!-- ======================================================== -->
+      @if (pendingNewPostsCount() > 0) {
+        <div class="fixed top-[4.5rem] sm:top-20 inset-x-0 z-40 flex justify-center px-3 pointer-events-none animate-fadeIn">
+          <button
+            type="button"
+            (click)="applyPendingFeedRefresh()"
+            class="pointer-events-auto px-4 sm:px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs shadow-2xl shadow-emerald-500/40 border-2 border-white/70 dark:border-slate-900/60 flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 max-w-full"
+          >
+            <span class="relative flex h-2.5 w-2.5 flex-shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-950 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-950"></span>
+            </span>
+            <span class="truncate">{{ pendingNewPostsCount() }} nueva(s) publicación(es) — Toca para actualizar</span>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
+        </div>
+      }
+
+      <!-- ======================================================== -->
+      <!-- Botón Flotante Inferior para Subir al Inicio del Muro    -->
+      <!-- ======================================================== -->
+      @if (isScrolledDown()) {
+        <div class="fixed bottom-20 md:bottom-6 right-3 sm:right-6 z-40 animate-fadeIn">
+          <button
+            type="button"
+            (click)="scrollToTop()"
+            class="w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-emerald-400 font-black text-sm shadow-2xl border border-emerald-500/40 dark:border-emerald-500/40 backdrop-blur-xl flex items-center justify-center cursor-pointer hover:scale-110 active:scale-95 transition-all"
+            title="Volver arriba"
+          >
+            ↑
+          </button>
+        </div>
+      }
+
+      @if (singlePostModeId()) {
+        <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-500/35 shadow-xl max-w-3xl mx-auto w-full">
+          <button
+            type="button"
+            (click)="exitSinglePostView()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer transition-all shadow-md"
+          >
+            <span>←</span>
+            <span>Ir al Muro Principal (Ver todas las publicaciones)</span>
+          </button>
+          <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span>Vista directa de publicación compartida</span>
+          </span>
+        </div>
+      } @else {
+      <!-- ======================================================== -->
+      <!-- Compact Top Header (Minimalista y Enfocado)               -->
+      <!-- ======================================================== -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Muro {{ brand.name }}
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+              {{ brand.city }}
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Adopción responsable, rescates y reportes vecinales en un solo lugar.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            (click)="refreshFeedSilently(true)"
+            [disabled]="isRefreshingFeed()"
+            title="Actualizar muro"
+            class="px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" [ngClass]="{ 'animate-spin': isRefreshingFeed() }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span class="hidden sm:inline">Actualizar</span>
+          </button>
+
+          @if (authService.isAuthenticated()) {
+            <button
+              type="button"
+              (click)="openPublicationModal()"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-bold shadow-sm transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+              <span>Publicar</span>
+            </button>
+          } @else {
+            <a
+              routerLink="/auth/login"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-bold shadow-sm transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span>Iniciar sesión</span>
+            </a>
+            <a
+              routerLink="/auth/register"
+              class="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Registrarme
+            </a>
+          }
+        </div>
+      </section>
+
+      <!-- ======================================================== -->
+      <!-- Slim Category Pills + Unified Search & Colonia Bar       -->
+      <!-- ======================================================== -->
+      <section class="liquid-glass rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <!-- Category Chips Strip -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+          <button
+            type="button"
+            (click)="setFilter('ALL')"
+            [ngClass]="activeFilter() === 'ALL' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold' : 'bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Todo
+          </button>
+
+          <button
+            type="button"
+            (click)="setFilter('ANIMAL_HERIDO')"
+            [ngClass]="activeFilter() === 'ANIMAL_HERIDO' ? 'bg-rose-600 text-white font-bold' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Herido
+          </button>
+
+          <button
+            type="button"
+            (click)="setFilter('EN_RESGUARDO')"
+            [ngClass]="activeFilter() === 'EN_RESGUARDO' ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Resguardo
+          </button>
+
+          <button
+            type="button"
+            (click)="setFilter('EN_ADOPCION')"
+            [ngClass]="activeFilter() === 'EN_ADOPCION' || activeFilter() === 'ADOPTION' ? 'bg-emerald-600 text-white font-bold' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Adopción
+          </button>
+
+          <button
+            type="button"
+            (click)="setFilter('SE_BUSCA')"
+            [ngClass]="activeFilter() === 'SE_BUSCA' || activeFilter() === 'LOST' ? 'bg-rose-500 text-white font-bold' : 'bg-slate-100 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Se busca
+          </button>
+
+          <button
+            type="button"
+            (click)="setFilter('CAMPANA_COMUNITARIA')"
+            [ngClass]="activeFilter() === 'CAMPANA_COMUNITARIA' ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-950 font-bold' : 'bg-slate-100 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 font-semibold'"
+            class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Campañas
+          </button>
+        </div>
+
+        <!-- Search + Colonia + Collapsible Advanced Filters Toggle -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              placeholder="Buscar por nombre, calle, raza o descripción..."
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl liquid-glass-input text-slate-800 dark:text-white"
+            />
+          </div>
+
+          <select
+            [ngModel]="selectedColoniaId()"
+            (ngModelChange)="selectedColoniaId.set($event)"
+            class="sm:w-56 px-3 py-2 text-xs rounded-xl liquid-glass-input text-slate-800 dark:text-white cursor-pointer"
+          >
+            <option value="">Todas las colonias</option>
+            @for (colonia of colonias(); track colonia.id) {
+              <option [value]="colonia.id">{{ colonia.postalCode ? '[' + colonia.postalCode + '] ' : '' }}{{ colonia.name }}</option>
+            }
+          </select>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="toggleFiltersPanel()"
+              [ngClass]="showFiltersPanel() || selectedSpecies() || filterGoodWithKids() || filterGoodWithPets() ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' : 'bg-white/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+              class="flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <span>Filtros</span>
+              <span class="text-[10px]">{{ showFiltersPanel() ? '▲' : '▼' }}</span>
+            </button>
+
+            @if (hasActiveFilters()) {
+              <button
+                type="button"
+                (click)="clearFilters()"
+                class="px-2.5 py-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer hover:bg-rose-500/20"
+                title="Limpiar filtros"
+              >
+                ✕
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Collapsible Extra Filters -->
+        @if (showFiltersPanel()) {
+          <div class="pt-2.5 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center gap-2 text-xs animate-fadeIn">
+            <select
+              [ngModel]="selectedSpecies()"
+              (ngModelChange)="selectedSpecies.set($event)"
+              class="px-3 py-1.5 text-xs rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="">Todas las especies</option>
+              <option value="Perro">Perros</option>
+              <option value="Gato">Gatos</option>
+            </select>
+
+            <button
+              type="button"
+              (click)="toggleGoodWithKids()"
+              [ngClass]="filterGoodWithKids() ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'"
+              class="px-3 py-1.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+              <span>Bueno con niños</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="toggleGoodWithPets()"
+              [ngClass]="filterGoodWithPets() ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'"
+              class="px-3 py-1.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="4" r="2" />
+                <circle cx="18" cy="8" r="2" />
+                <circle cx="20" cy="16" r="2" />
+                <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
+              </svg>
+              <span>Convive con mascotas</span>
+            </button>
+          </div>
+        }
+      </section>
+      }
+
+      <!-- ======================================================== -->
+      <!-- FEED POSTS (Facebook Style Cards)                        -->
+      <!-- ======================================================== -->
+      @if (isLoading()) {
+        <div class="liquid-glass rounded-3xl p-12 text-center space-y-3">
+          <div class="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400 animate-pulse">
+            Cargando publicaciones de Dolores Hidalgo...
+          </p>
+        </div>
+      } @else if (filteredPosts().length === 0) {
+        <div class="liquid-glass rounded-3xl p-12 text-center space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="4" r="2" />
+              <circle cx="18" cy="8" r="2" />
+              <circle cx="20" cy="16" r="2" />
+              <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+            {{ singlePostModeId() ? 'Esta publicación ya no está disponible' : 'No hay publicaciones con estos filtros' }}
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+            {{ singlePostModeId() ? 'Es posible que haya sido resuelta o dada de baja por su autor.' : 'Intenta cambiar de colonia o selecciona "Todo el Muro" para ver a todos los peluditos de Dolores Hidalgo.' }}
+          </p>
+          <button
+            (click)="exitSinglePostView()"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-md cursor-pointer active:scale-95 transition-all"
+          >
+            Ver todas las publicaciones del Muro
+          </button>
+        </div>
+      } @else {
+        <section
+          class="grid grid-cols-1 gap-4 sm:gap-6 items-stretch"
+          [ngClass]="singlePostModeId() ? 'max-w-3xl mx-auto w-full' : 'md:grid-cols-2'"
+        >
+          @for (post of filteredPosts(); track post.id) {
+            <article
+              [id]="'post-' + post.id"
+              [ngClass]="highlightedPostId() === post.id ? 'ring-2 ring-emerald-500 border-emerald-500 shadow-lg' : 'border-slate-200/80 dark:border-slate-800/80'"
+              class="liquid-glass-card liquid-glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between border"
+            >
+              
+              <!-- 1. Post Header (Author, Badge, Timestamp) -->
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 flex-shrink-0 bg-slate-200 dark:bg-slate-800">
+                    @if (post.authorPhotoUrl) {
+                      <img [src]="post.authorPhotoUrl" [alt]="post.authorName" class="w-full h-full object-cover" />
+                    } @else {
+                      <div class="w-full h-full bg-emerald-600 dark:bg-emerald-500 flex items-center justify-center text-sm font-extrabold text-white dark:text-slate-950">
+                        {{ post.authorName ? post.authorName.charAt(0).toUpperCase() : 'H' }}
+                      </div>
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
+                        {{ post.authorName }}
+                      </span>
+                      <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+                        • {{ post.authorRole }}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <svg class="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                      <span class="truncate">{{ post.authorColonia || 'Dolores Hgo.' }}</span>
+                      <span>•</span>
+                      <span class="flex-shrink-0">{{ post.timeAgo }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Post Kind Badge & Injured Badge -->
+                <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                  @if (post.isInjured) {
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-sm shadow-rose-600/30 inline-flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      <span>Herido</span>
+                    </span>
+                  }
+                  <span
+                    class="px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider border shadow-sm inline-flex items-center gap-1"
+                    [ngClass]="post.badgeClass"
+                  >
+                    {{ post.typeBadge }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- 2. Post Body / Title & Story (Compact & High Contrast, sin cortar título en móvil) -->
+              <div class="mt-2.5 space-y-1">
+                <h2
+                  (click)="openSinglePostView(post)"
+                  [title]="post.kind === 'PET_ADOPTION' ? 'Ver ficha oficial de adopción y comentarios' : 'Ver publicación directa y comentarios'"
+                  class="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-snug break-words hover:text-emerald-600 dark:hover:text-emerald-400 hover:underline cursor-pointer transition-colors inline-flex items-baseline gap-1.5 group/title"
+                >
+                  <span>{{ post.title }}</span>
+                  @if (!singlePostModeId()) {
+                    <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 opacity-65 group-hover/title:opacity-100 transition-opacity shrink-0 self-center" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17 17 7" />
+                      <path d="M7 7h10v10" />
+                    </svg>
+                  }
+                </h2>
+                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-3">
+                  {{ post.description }}
+                </p>
+              </div>
+
+              <!-- 3. Post Image Gallery (Limpia, sin barras de texto encima) -->
+              @if (post.photoUrl || (post.photos && post.photos.length > 0)) {
+                <div class="relative w-full h-52 sm:h-56 rounded-2xl overflow-hidden bg-slate-950/15 group my-2.5 flex-shrink-0 border border-black/5 dark:border-white/10">
+                  <img
+                    [src]="getPostCurrentPhoto(post)"
+                    [alt]="post.title"
+                    (click)="openLightbox(post, post.activePhotoIndex || 0)"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-zoom-in"
+                    loading="lazy"
+                    title="Toca para ampliar"
+                  />
+
+                  @if (post.photos && post.photos.length > 1) {
+                    <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 backdrop-blur-md text-white text-[10px] font-bold pointer-events-none inline-flex items-center gap-1">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                        <circle cx="12" cy="13" r="3" />
+                      </svg>
+                      <span>{{ (post.activePhotoIndex || 0) + 1 }}/{{ post.photos.length }}</span>
+                    </span>
+
+                    <button
+                      type="button"
+                      (click)="prevPostPhoto(post, $event)"
+                      class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/70 hover:bg-emerald-500 text-white hover:text-slate-950 flex items-center justify-center text-sm font-black shadow-lg transition-all cursor-pointer opacity-85 sm:opacity-0 sm:group-hover:opacity-100"
+                      title="Foto anterior"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      (click)="nextPostPhoto(post, $event)"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/70 hover:bg-emerald-500 text-white hover:text-slate-950 flex items-center justify-center text-sm font-black shadow-lg transition-all cursor-pointer opacity-85 sm:opacity-0 sm:group-hover:opacity-100"
+                      title="Siguiente foto"
+                    >
+                      ›
+                    </button>
+                  }
+                </div>
+
+                @if (singlePostModeId() && post.photos && post.photos.length > 1) {
+                  <div class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-1.5 scrollbar-none">
+                    @for (imgUrl of post.photos; track $index) {
+                      <button
+                        type="button"
+                        (click)="selectPostPhoto(post, $index, $event)"
+                        (dblclick)="openLightbox(post, $index)"
+                        class="w-11 h-11 rounded-xl overflow-hidden border-2 transition-all cursor-pointer flex-shrink-0"
+                        [ngClass]="(post.activePhotoIndex || 0) === $index ? 'border-emerald-500 scale-105 shadow-sm' : 'border-transparent opacity-65 hover:opacity-100'"
+                      >
+                        <img [src]="imgUrl" alt="Miniatura" class="w-full h-full object-cover" />
+                      </button>
+                    }
+                  </div>
+                }
+              }
+
+              <!-- 4. Prominent Location Block + Concise Metadata Tags -->
+              @if (post.coloniaName || post.lastSeenLocation) {
+                <div class="my-2 px-3 py-2 rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/12 border border-emerald-500/20 flex items-start gap-2.5">
+                  <div class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-[11px] font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+                      {{ post.coloniaName || 'Dolores Hidalgo' }}
+                    </span>
+                    @if (post.lastSeenLocation) {
+                      <span class="block text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2 mt-0.5">
+                        {{ post.lastSeenLocation }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] my-1.5">
+                @if (post.postType !== 'CAMPANA_COMUNITARIA') {
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-semibold inline-flex items-center gap-1">
+                    <svg class="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="4" r="2" />
+                      <circle cx="18" cy="8" r="2" />
+                      <circle cx="20" cy="16" r="2" />
+                      <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
+                    </svg>
+                    <span>{{ post.species }}{{ post.approxAge ? ' · ' + post.approxAge : '' }}</span>
+                  </span>
+                }
+
+                @if (post.rewardOffered) {
+                  <span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold inline-flex items-center gap-1">
+                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8" r="6" />
+                      <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                    </svg>
+                    <span>{{ post.rewardDetails || 'Recompensa' }}</span>
+                  </span>
+                }
+
+                @if (post.lostData?.status === 'REENCONTRADA') {
+                  <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-black inline-flex items-center gap-1">
+                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>Resuelto</span>
+                  </span>
+                }
+
+                @if (post.postType !== 'CAMPANA_COMUNITARIA' && post.temperamentTags && post.temperamentTags.length > 0) {
+                  @for (tag of (singlePostModeId() ? post.temperamentTags : post.temperamentTags.slice(0, 2)); track tag) {
+                    <span class="px-2 py-0.5 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 font-semibold text-[10px]">
+                      {{ tag }}
+                    </span>
+                  }
+                  @if (!singlePostModeId() && post.temperamentTags.length > 2) {
+                    <span class="px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold">
+                      +{{ post.temperamentTags.length - 2 }}
+                    </span>
+                  }
+                }
+              </div>
+
+              <!-- 4.1. Cascading Incident Reports & Sightings (Colapsable en el muro) -->
+              @if (post.kind === 'LOST_PET' && post.sightings && post.sightings.length > 0) {
+                <div class="rounded-xl bg-amber-500/10 dark:bg-amber-950/25 border border-amber-500/30 my-1.5 overflow-hidden">
+                  <button
+                    type="button"
+                    (click)="toggleSightingsExpand(post.id)"
+                    class="w-full px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-800 dark:text-amber-300 cursor-pointer hover:bg-amber-500/10 transition-colors"
+                  >
+                    <span class="flex items-center gap-1.5 truncate">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        @if (post.postType === 'ANIMAL_HERIDO') {
+                          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                        } @else if (post.postType === 'EN_RESGUARDO') {
+                          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        } @else {
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        }
+                      </svg>
+                      <span class="truncate">
+                        {{ post.postType === 'ANIMAL_HERIDO' ? 'Bitácora de ayuda' : post.postType === 'EN_RESGUARDO' ? 'Avisos al resguardo' : 'Avistamientos' }} ({{ post.sightings.length }})
+                      </span>
+                    </span>
+                    <span class="text-[10px] shrink-0 font-black">
+                      {{ (isSightingsExpanded(post.id) || singlePostModeId()) ? 'Ocultar ▲' : 'Ver ▾' }}
+                    </span>
+                  </button>
+
+                  @if (isSightingsExpanded(post.id) || singlePostModeId()) {
+                    <div class="px-3 pb-3 space-y-2 max-h-52 overflow-y-auto">
+                      @for (sighting of post.sightings; track sighting.id) {
+                        <div class="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-amber-500/20 dark:border-slate-800 text-[11px] space-y-1 shadow-sm">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                              <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                              </svg>
+                              <span class="truncate">{{ sighting.notifier?.fullName || 'Ciudadano solidario' }}</span>
+                              @if (sighting.notifierId && sighting.notifierId === authService.currentUser()?.id) {
+                                <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-black">Tú</span>
+                              }
+                            </span>
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                              <span class="text-[10px] text-slate-400">{{ formatRelativeTime(sighting.createdAt) }}</span>
+                              @if ((sighting.notifierId || sighting.notifier?.id) && authService.currentUser()?.id && (sighting.notifierId || sighting.notifier?.id) !== authService.currentUser()?.id) {
+                                <button
+                                  type="button"
+                                  (click)="contactSightingNotifier(post, sighting)"
+                                  class="px-2 py-0.5 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 font-bold text-[10px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                                  </svg>
+                                  <span>Contactar</span>
+                                </button>
+                              }
+                              @if (canDeleteSighting(sighting)) {
+                                <button
+                                  type="button"
+                                  (click)="deleteSightingReport(post, sighting)"
+                                  class="w-6 h-6 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 flex items-center justify-center transition-colors cursor-pointer"
+                                  title="Eliminar reporte"
+                                >
+                                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18" />
+                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              }
+                            </div>
+                          </div>
+                          <p class="text-slate-800 dark:text-slate-100 font-semibold leading-snug">
+                            <span class="text-rose-600 dark:text-rose-400 font-extrabold">
+                              {{ post.postType === 'ANIMAL_HERIDO' ? 'Ayuda / Punto:' : post.postType === 'EN_RESGUARDO' ? 'Aviso:' : 'Visto en:' }}
+                            </span>
+                            {{ sighting.locationDescription }}
+                          </p>
+                          @if (sighting.additionalNotes) {
+                            <p class="text-slate-600 dark:text-slate-300 text-[10px] leading-snug bg-slate-100/80 dark:bg-slate-800/60 p-1.5 rounded-lg">
+                              <span class="font-bold">Detalles:</span> {{ sighting.additionalNotes }}
+                            </p>
+                          }
+                          @if (sighting.photoUrl) {
+                            <button
+                              type="button"
+                              (click)="openSightingPhotoInLightbox(post, sighting.photoUrl)"
+                              class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline pt-0.5 cursor-pointer"
+                            >
+                              <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                                <circle cx="12" cy="13" r="3" />
+                              </svg>
+                              <span>Ver evidencia</span>
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- 5. Social Actions & CTA Buttons (Limpio con menú ⋯) -->
+              <div class="mt-auto pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                  @if (post.kind === 'PET_ADOPTION' && post.petData) {
+                    @if (isOwnFeedPet(post.petData)) {
+                      <a
+                        routerLink="/panel-rescatista"
+                        [queryParams]="{ tab: 'publications' }"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <span>Gestionar Adopciones</span>
+                      </a>
+                    } @else if (getAppliedRequestForPet(post.petData.id); as existingApp) {
+                      <a
+                        routerLink="/mis-adopciones"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 text-xs font-black transition-all flex items-center gap-1.5 truncate"
+                      >
+                        <span class="truncate">Ya te postulaste · {{ getShortStageLabel(existingApp.status) }}</span>
+                      </a>
+                    } @else if (!isFeedPetAdoptable(post.petData)) {
+                      <span class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-black flex items-center gap-1.5">
+                        <span>{{ post.petData.status === 'ADOPTADA' || post.petData.status === 'EN_SEGUIMIENTO' ? 'Adoptada' : 'No disponible' }}</span>
+                      </span>
+                    } @else {
+                      <button
+                        (click)="openAdoptionModal(post.petData)"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-95 text-slate-950 text-xs font-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <span>Adoptar</span>
+                      </button>
+                    }
+
+                    @if (canMessagePostAuthor(post)) {
+                      <button
+                        type="button"
+                        (click)="contactAuthorInApp(post, 'Hola, vi la ficha de ' + post.title + ' en adopción y me gustaría pedir más información.')"
+                        class="shrink-0 whitespace-nowrap px-2.5 py-2 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                        title="Enviar mensaje directo"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                        <span class="hidden sm:inline">Mensaje</span>
+                      </button>
+                    }
+
+                    <a
+                      [routerLink]="['/adopciones', post.petData.id]"
+                      class="shrink-0 whitespace-nowrap px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1"
+                      title="Ver ficha oficial y comentarios"
+                    >
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      <span class="hidden sm:inline">Ver ficha</span>
+                    </a>
+                  } @else if (post.kind === 'LOST_PET' && post.lostData) {
+                    @if (post.postType === 'CAMPANA_COMUNITARIA') {
+                      @if (canMessagePostAuthor(post)) {
+                        <button
+                          type="button"
+                          (click)="contactAuthorInApp(post, 'Hola, me gustaría solicitar informes sobre la campaña: ' + post.title)"
+                          class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 text-white text-xs font-black shadow-md shadow-purple-600/20 transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                          </svg>
+                          <span>Solicitar Informes</span>
+                        </button>
+                      } @else {
+                        <button
+                          (click)="toggleComments(post)"
+                          class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 text-white text-xs font-black shadow-md shadow-purple-600/20 transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                          </svg>
+                          <span>Preguntar</span>
+                        </button>
+                      }
+                    } @else if (post.postType === 'EN_ADOPCION') {
+                      @if (post.lostData.status === 'REENCONTRADA' || post.lostData.status === 'CERRADO') {
+                        <span class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-black flex items-center gap-1.5">
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                          </svg>
+                          <span>Adoptada</span>
+                        </span>
+                      } @else if (canMessagePostAuthor(post)) {
+                        <button
+                          type="button"
+                          (click)="contactAuthorInApp(post, 'Hola, me interesa adoptar a ' + (post.lostData.petName || 'este peludito') + ' publicado en Huellitas Dolores Hidalgo.')"
+                          class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 active:scale-95 text-slate-950 text-xs font-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                          </svg>
+                          <span>Quiero Adoptar</span>
+                        </button>
+                      } @else {
+                        <a
+                          routerLink="/panel-rescatista"
+                          class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 text-xs font-black transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                          </svg>
+                          <span>Gestionar Adopciones</span>
+                        </a>
+                      }
+                    } @else if (post.postType === 'ANIMAL_HERIDO') {
+                      <button
+                        (click)="openSightingModal(post.lostData)"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:scale-95 text-white text-xs font-black shadow-md shadow-rose-600/25 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 5v14" />
+                          <path d="M5 12h14" />
+                        </svg>
+                        <span>Brindar Ayuda</span>
+                      </button>
+
+                      @if (canMessagePostAuthor(post)) {
+                        <button
+                          type="button"
+                          (click)="contactAuthorInApp(post, 'Hola, vi la alerta de urgencia de ' + post.title + ' y quiero apoyar.')"
+                          class="shrink-0 whitespace-nowrap px-2.5 py-2 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                          title="Enviar mensaje directo"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                          </svg>
+                          <span class="hidden sm:inline">Mensaje</span>
+                        </button>
+                      }
+                    } @else if (post.postType === 'EN_RESGUARDO') {
+                      <button
+                        (click)="openSightingModal(post.lostData)"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-slate-950 text-xs font-black shadow-md shadow-amber-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        </svg>
+                        <span>Es mío / Apoyar</span>
+                      </button>
+
+                      @if (canMessagePostAuthor(post)) {
+                        <button
+                          type="button"
+                          (click)="contactAuthorInApp(post, 'Hola, vi tu publicación de resguardo de ' + post.title + ' en Huellitas Dolores Hidalgo.')"
+                          class="shrink-0 whitespace-nowrap px-2.5 py-2 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                          title="Enviar mensaje directo"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                          </svg>
+                          <span class="hidden sm:inline">Mensaje</span>
+                        </button>
+                      }
+                    } @else {
+                      <button
+                        (click)="openSightingModal(post.lostData)"
+                        class="flex-1 min-w-fit whitespace-nowrap justify-center px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 active:scale-95 text-white text-xs font-black shadow-md shadow-rose-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        <span>¡Lo vi!</span>
+                      </button>
+
+                      @if (canMessagePostAuthor(post)) {
+                        <button
+                          type="button"
+                          (click)="contactAuthorInApp(post, 'Hola, vi tu alerta de búsqueda de ' + post.title + ' en Huellitas Dolores Hidalgo.')"
+                          class="shrink-0 whitespace-nowrap px-2.5 py-2 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                          title="Enviar mensaje directo"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                          </svg>
+                          <span class="hidden sm:inline">Mensaje</span>
+                        </button>
+                      }
+                    }
+                  }
+                </div>
+
+                <!-- Comments & Compact Options Menu -->
+                <div class="flex items-center gap-1.5 shrink-0 relative">
+                  <button
+                    type="button"
+                    (click)="toggleComments(post)"
+                    class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                    title="Comentarios"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                    </svg>
+                    <span>{{ (post.comments?.length || 0) }}</span>
+                  </button>
+
+                  <div class="relative" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      (click)="toggleCardMenu(post.id, $event)"
+                      class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-black transition-colors cursor-pointer flex items-center justify-center"
+                      title="Más opciones"
+                    >
+                      ⋯
+                    </button>
+
+                    @if (openCardMenuPostId() === post.id) {
+                      <div class="absolute right-0 bottom-10 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-30 space-y-1 text-xs animate-fadeIn">
+                        @if (canDeletePost(post)) {
+                          @if (post.kind === 'LOST_PET' && post.lostData && post.postType !== 'CAMPANA_COMUNITARIA' && post.lostData.status !== 'REENCONTRADA') {
+                            <button
+                              type="button"
+                              (click)="openCardMenuPostId.set(null); markPostResolved(post)"
+                              class="w-full px-3 py-2 rounded-xl text-left font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 flex items-center gap-2 cursor-pointer"
+                            >
+                              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                              <span>Marcar resuelto</span>
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            (click)="openCardMenuPostId.set(null); openEditPostModal(post)"
+                            class="w-full px-3 py-2 rounded-xl text-left font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 flex items-center gap-2 cursor-pointer"
+                          >
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                            </svg>
+                            <span>Editar publicación</span>
+                          </button>
+                          <button
+                            type="button"
+                            (click)="openCardMenuPostId.set(null); confirmDeactivatePost(post)"
+                            class="w-full px-3 py-2 rounded-xl text-left font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer"
+                          >
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                            </svg>
+                            <span>Dar de baja</span>
+                          </button>
+                          <div class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
+                        }
+                        <button
+                          type="button"
+                          (click)="openCardMenuPostId.set(null); openPosterModal(post)"
+                          class="w-full px-3 py-2 rounded-xl text-left font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 flex items-center gap-2 cursor-pointer"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="5" height="5" x="3" y="3" rx="1" />
+                            <rect width="5" height="5" x="16" y="3" rx="1" />
+                            <rect width="5" height="5" x="3" y="16" rx="1" />
+                            <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                            <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                            <path d="M12 21v-1" />
+                          </svg>
+                          <span>Crear cartel con QR</span>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openCardMenuPostId.set(null); shareToFacebook(post)"
+                          class="w-full px-3 py-2 rounded-xl text-left font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-2 cursor-pointer"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                            <path d="M2 12h20" />
+                          </svg>
+                          <span>Compartir en Facebook</span>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openCardMenuPostId.set(null); copyPostLink(post)"
+                          class="w-full px-3 py-2 rounded-xl text-left font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                          </svg>
+                          <span>Copiar enlace</span>
+                        </button>
+                        @if (!isOwnPost(post)) {
+                          <div class="border-t border-slate-200 dark:border-slate-800 my-1"></div>
+                          <button
+                            type="button"
+                            (click)="openCardMenuPostId.set(null); openReportModal(post)"
+                            class="w-full px-3 py-2 rounded-xl text-left font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
+                          >
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                              <line x1="4" y1="22" x2="4" y2="15" />
+                            </svg>
+                            <span>Reportar publicación</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6. Expandable Community Comments Section -->
+              @if (post.showComments) {
+                <div class="pt-2.5 mt-2.5 border-t border-slate-200/60 dark:border-slate-800/60 space-y-2.5 animate-fadeIn">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <h4 class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                      </svg>
+                      <span>Comentarios ({{ post.comments?.length || 0 }})</span>
+                    </h4>
+                  </div>
+
+                  <!-- Comments List -->
+                  @if (post.comments && post.comments.length > 0) {
+                    <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      @for (comment of post.comments; track comment.id) {
+                        <div class="flex items-start gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 text-xs">
+                          <div class="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800">
+                            @if (comment.author?.profilePhotoUrl) {
+                              <img [src]="comment.author?.profilePhotoUrl" [alt]="comment.author?.fullName" class="w-full h-full object-cover" />
+                            } @else {
+                              <div class="w-full h-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold text-[9px]">
+                                {{ comment.author?.fullName ? comment.author?.fullName?.charAt(0)?.toUpperCase() : 'H' }}
+                              </div>
+                            }
+                          </div>
+                          <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="font-bold text-slate-900 dark:text-white text-[10px] truncate">
+                                {{ comment.author?.fullName || 'Vecino solidario' }}
+                              </span>
+                              <div class="flex items-center gap-1.5 flex-shrink-0">
+                                <span class="text-[9px] text-slate-400 font-medium">
+                                  {{ formatExactDateTime(comment.createdAt) }}
+                                </span>
+                                @if (canDeleteComment(comment)) {
+                                  <button
+                                    type="button"
+                                    (click)="deleteComment(post, comment)"
+                                    class="p-1 rounded-md text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer flex items-center justify-center"
+                                    title="Eliminar comentario"
+                                  >
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                      <path d="M3 6h18" />
+                                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                    </svg>
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                            <p class="text-slate-700 dark:text-slate-300 mt-0.5 leading-relaxed break-words text-[10px]">
+                              {{ comment.content }}
+                            </p>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-800 text-center">
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Aún no hay comentarios. ¡Sé el primero en aportar información!
+                      </p>
+                    </div>
+                  }
+
+                  <!-- Comment Input Box -->
+                  @if (authService.isAuthenticated()) {
+                    <div class="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        [(ngModel)]="post.newCommentText"
+                        (keyup.enter)="submitComment(post)"
+                        placeholder="Escribe un comentario..."
+                        class="flex-1 px-2.5 py-1.5 text-xs rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none focus:border-emerald-500"
+                      />
+                      <button
+                        (click)="submitComment(post)"
+                        [disabled]="post.isSubmittingComment || !post.newCommentText?.trim()"
+                        class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-xs font-bold shadow-sm disabled:opacity-50 cursor-pointer transition-all flex items-center gap-1"
+                      >
+                        @if (post.isSubmittingComment) {
+                          <span class="w-3 h-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
+                        } @else {
+                          <span>Enviar</span>
+                        }
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-center text-[10px] text-slate-500">
+                      <a routerLink="/auth/login" class="text-emerald-500 font-bold hover:underline">Inicia sesión</a> para comentar.
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </section>
+      }
+
+      @if (reportModalTarget(); as reportTarget) {
+        <app-report-content-modal
+          [targetType]="reportTarget.targetType"
+          [targetId]="reportTarget.targetId"
+          [targetTitle]="reportTarget.title"
+          [targetSubtitle]="reportTarget.subtitle"
+          (closed)="closeReportModal()"
+        />
+      }
+
+      <!-- ======================================================== -->
+      <!-- MODAL ITEM #2: FLUJO INTELIGENTE "QUIERO ADOPTAR"        -->
+      <!-- ======================================================== -->
+      @if (selectedPetForAdoption()) {
+        <div
+          class="fixed inset-0 z-[80] flex items-start sm:items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md animate-fadeIn overflow-y-auto overscroll-contain"
+          (click)="closeAdoptionModal()"
+        >
+          <div
+            class="liquid-glass rounded-3xl p-5 sm:p-8 max-w-lg w-full shadow-2xl relative border border-emerald-500/30 space-y-5 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain"
+            (click)="$event.stopPropagation()"
+          >
+            
+            <!-- Close Button -->
+            <button
+              (click)="closeAdoptionModal()"
+              class="sticky top-0 ml-auto -mt-1 w-8 h-8 rounded-full bg-slate-200/90 dark:bg-slate-800/90 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer text-sm font-bold z-10 shadow-sm"
+            >
+              ✕
+            </button>
+
+            <!-- Pet Summary Header -->
+            <div class="flex items-center gap-4 pb-4 border-b border-slate-200/60 dark:border-slate-800/60">
+              <img
+                [src]="selectedPetForAdoption()!.photoUrl || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80'"
+                [alt]="selectedPetForAdoption()!.name"
+                class="w-16 h-16 rounded-2xl object-cover shadow-md border-2 border-emerald-500/30"
+              />
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                  Solicitud de Adopción Responsable
+                </span>
+                <h3 class="text-xl font-black text-slate-900 dark:text-white leading-tight">
+                  Adoptar a {{ selectedPetForAdoption()!.name }}
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ selectedPetForAdoption()!.species }} • {{ selectedPetForAdoption()!.approximateAge || 'Joven' }} • Dolores Hidalgo
+                </p>
+              </div>
+            </div>
+
+            <!-- SUCCESS STATE: Si ya se postuló -->
+            @if (adoptionSubmittedSuccess()) {
+              <div class="text-center py-6 space-y-4 animate-scaleUp">
+                <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center mx-auto border-2 border-emerald-500">
+                  <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-black text-slate-900 dark:text-white">
+                  ¡Solicitud Enviada con Éxito!
+                </h4>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
+                  Tu interés por <strong class="text-emerald-500">{{ selectedPetForAdoption()!.name }}</strong> ha sido registrado. Escríbele por el chat directo de Huellitas para coordinar tu entrevista inicial.
+                </p>
+
+                <div class="space-y-2.5">
+                  <!-- Direct In-App Message Button (Primary) -->
+                  <button
+                    type="button"
+                    (click)="contactSelectedAdoptionPetOwnerInApp()"
+                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm shadow-xl shadow-emerald-500/30 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  >
+                    <span>Enviar Mensaje Directo en Huellitas</span>
+                  </button>
+
+                  @if (getAdoptionWhatsAppUrl()) {
+                    <a
+                      [href]="getAdoptionWhatsAppUrl()"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      (click)="closeAdoptionModal()"
+                      class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    >
+                      <span>O abrir WhatsApp con el Responsable</span>
+                    </a>
+                  }
+
+                  <!-- Mis Adopciones (Barra de progreso) -->
+                  <a
+                    routerLink="/mis-adopciones"
+                    (click)="closeAdoptionModal()"
+                    class="w-full py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  >
+                    <span>Ver Progreso de mi Solicitud →</span>
+                  </a>
+                </div>
+
+                <button
+                  (click)="closeAdoptionModal()"
+                  class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline cursor-pointer"
+                >
+                  Volver al Muro
+                </button>
+              </div>
+            } @else {
+              <!-- ADOPTION FORM STEP -->
+              <div class="space-y-4">
+                @if (!authService.isAuthenticated()) {
+                  <!-- Guest State: Login / Register -->
+                  <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                      <p class="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                        Inicia sesión o regístrate gratis en {{ brand.name }} para enviar tu solicitud formal y proteger tus datos de contacto durante el proceso de adopción.
+                      </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                      <a
+                        routerLink="/auth/login"
+                        [queryParams]="{ returnUrl: '/adopciones' }"
+                        (click)="closeAdoptionModal()"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold text-center flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                      >
+                        Iniciar sesión
+                      </a>
+                      <a
+                        routerLink="/auth/register"
+                        (click)="closeAdoptionModal()"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold text-center cursor-pointer"
+                      >
+                        Registrarme
+                      </a>
+                    </div>
+                  </div>
+                } @else {
+                  <app-adoption-request-form
+                    [pet]="selectedPetForAdoption()!"
+                    [isSubmitting]="isSubmittingAdoption()"
+                    (submitted)="submitAdoptionRequest($event)"
+                    (cancelled)="closeAdoptionModal()"
+                  />
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (selectedLostPetForSighting(); as sightingReport) {
+        <app-feed-sighting-modal
+          [report]="sightingReport"
+          (sightingCreated)="onSightingCreated($event)"
+          (closed)="closeSightingModal()"
+        />
+      }
+
+      <app-feed-publication-modal
+        [isOpen]="isReportLostModalOpen()"
+        [initialType]="composerInitialType()"
+        [editingReport]="editingReportTarget()"
+        [colonias]="colonias()"
+        (postUpserted)="onPublicationUpserted($event)"
+        (openPosterForReport)="openPosterModalForReport($event)"
+        (closed)="closeReportLostModal()"
+      />
+
+      @if (lightboxPost(); as lbPost) {
+        <app-feed-lightbox-modal
+          [post]="lbPost"
+          [index]="lightboxIndex()"
+          (indexChange)="lightboxIndex.set($event)"
+          (closed)="closeLightbox()"
+        />
+      }
+
+      <!-- ======================================================== -->
+      <!-- MODAL DE INVITACIÓN A ACTIVAR ALERTAS EN EL DISPOSITIVO  -->
+      <!-- ======================================================== -->
+      @if (
+        pushService.shouldShowWallModal() &&
+        !isReportLostModalOpen() &&
+        !selectedPetForAdoption() &&
+        !selectedLostPetForSighting() &&
+        !lightboxPost()
+      ) {
+        <div
+          class="fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto overscroll-contain animate-fadeIn"
+        >
+          <div
+            class="w-full max-w-md rounded-3xl liquid-glass border border-emerald-500/40 bg-white/95 dark:bg-slate-900/95 p-6 shadow-2xl relative overflow-hidden my-auto max-h-[90dvh] overflow-y-auto overscroll-contain"
+            (click)="$event.stopPropagation()"
+          >
+            <div
+              class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-gradient-to-br from-emerald-400/25 via-teal-400/15 to-transparent blur-2xl pointer-events-none"
+            ></div>
+
+            @if (!pushDeclineConfirmStep()) {
+              <div class="relative z-10 text-center space-y-4">
+                <div
+                  class="w-16 h-16 rounded-2xl mx-auto bg-gradient-to-tr from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/30"
+                >
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                  </svg>
+                </div>
+
+                <div class="space-y-1.5">
+                  <span
+                    class="inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                  >
+                    Alertas en tu dispositivo
+                  </span>
+                  <h3 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
+                    ¿Quieres activar las alertas en tu dispositivo?
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Te avisaremos al instante en tu celular o computadora cuando alguien responda a tus reportes, te envíe un mensaje o publique una urgencia en tu zona, incluso con Huellitas cerrada.
+                  </p>
+                </div>
+
+                <div class="pt-2 flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    (click)="acceptPushFromWallModal()"
+                    [disabled]="pushService.busy()"
+                    class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 hover:from-emerald-400 hover:to-teal-300 disabled:opacity-50 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-emerald-500/25 cursor-pointer transition-all active:scale-95"
+                  >
+                    {{ pushService.busy() ? 'Activando alertas…' : 'Sí, activar alertas en mi dispositivo' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pushDeclineConfirmStep.set(true)"
+                    [disabled]="pushService.busy()"
+                    class="w-full py-2.5 px-4 rounded-2xl bg-slate-200/80 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Rechazar
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="relative z-10 text-center space-y-4">
+                <div
+                  class="w-14 h-14 rounded-2xl mx-auto bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-sm"
+                >
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                  </svg>
+                </div>
+
+                <div class="space-y-1.5">
+                  <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+                    ¿Deseas guardar esta preferencia?
+                  </h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Si guardas tu preferencia, ya no volveremos a mostrarte esta invitación al entrar al muro. Siempre podrás activarlas manualmente desde la pantalla de <strong>Notificaciones</strong>.
+                  </p>
+                </div>
+
+                <div class="pt-2 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    (click)="confirmDeclinePushModal(true)"
+                    class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white text-xs font-black shadow-md cursor-pointer transition-all active:scale-95"
+                  >
+                    Sí, guardar preferencia (No volver a preguntar)
+                  </button>
+                  <button
+                    type="button"
+                    (click)="confirmDeclinePushModal(false)"
+                    class="w-full py-2.5 px-4 rounded-2xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    No guardar preferencia (Preguntarme después)
+                  </button>
+                  <button
+                    type="button"
+                    (click)="pushDeclineConfirmStep.set(false)"
+                    class="w-full py-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer transition-colors"
+                  >
+                    ← Volver atrás
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (posterModalTarget(); as posterPayload) {
+        <app-poster-qr-modal
+          [data]="posterPayload"
+          (closed)="closePosterModal()"
+        />
+      }
+
+    </div>

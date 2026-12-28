@@ -1,0 +1,136 @@
+@if (isOpen()) {
+  <div class="fixed inset-0 z-[999] flex items-start sm:items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-xl overflow-y-auto overscroll-contain">
+    <div class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[90dvh] overflow-y-auto overscroll-contain">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900 dark:text-white">
+          {{ ally() ? 'Editar Aliado Comercial' : 'Nuevo Aliado Comercial' }}
+        </h3>
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer"
+          title="Cerrar"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Nombre del negocio *</label>
+          <input
+            type="text"
+            [(ngModel)]="form.businessName"
+            [class.border-rose-500]="attempted() && !form.businessName.trim()"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+            placeholder="Ej. Veterinaria San Roque"
+          />
+          @if (attempted() && !form.businessName.trim()) {
+            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">Ingresa el nombre del negocio o aliado.</p>
+          }
+        </div>
+        <div>
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Categoría *</label>
+          <select
+            [(ngModel)]="form.category"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+          >
+            @for (cat of allyCategoryOptions; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Colonia</label>
+          <select
+            [(ngModel)]="form.coloniaId"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+          >
+            <option value="">Sin especificar</option>
+            @for (col of colonias(); track col.id) {
+              <option [value]="col.id">{{ col.name }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Teléfono *</label>
+          <input
+            type="text"
+            [(ngModel)]="form.phone"
+            [class.border-rose-500]="attempted() && !form.phone.trim()"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+            placeholder="4181820000"
+          />
+          @if (attempted() && !form.phone.trim()) {
+            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">Ingresa un teléfono de contacto.</p>
+          }
+        </div>
+        <div>
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">WhatsApp</label>
+          <input
+            type="text"
+            [(ngModel)]="form.whatsappPhone"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+            placeholder="4181820000"
+          />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Dirección *</label>
+          <input
+            type="text"
+            [(ngModel)]="form.address"
+            [class.border-rose-500]="attempted() && !form.address.trim()"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+            placeholder="Calle, número y colonia en Dolores Hidalgo"
+          />
+          @if (attempted() && !form.address.trim()) {
+            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">Indica la dirección del establecimiento.</p>
+          }
+        </div>
+        <div class="sm:col-span-2">
+          <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Descripción / Servicios</label>
+          <textarea
+            [(ngModel)]="form.description"
+            rows="2"
+            class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+          ></textarea>
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-2 pt-1">
+          <input type="checkbox" id="allyPromo" [(ngModel)]="form.hasPromotionForAdopters" class="rounded" />
+          <label for="allyPromo" class="font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+            Tiene promoción especial para adoptantes Huellitas
+          </label>
+        </div>
+        @if (form.hasPromotionForAdopters) {
+          <div class="sm:col-span-2">
+            <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Detalle de la promoción</label>
+            <input
+              type="text"
+              [(ngModel)]="form.promotionDescription"
+              class="w-full px-3 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white"
+              placeholder="Ej. 20% de descuento en primera consulta"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="save()"
+          [disabled]="isSaving()"
+          class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer disabled:opacity-50"
+        >
+          {{ isSaving() ? 'Guardando...' : 'Guardar Aliado' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

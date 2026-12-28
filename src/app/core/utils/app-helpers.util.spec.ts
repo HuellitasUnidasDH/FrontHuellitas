@@ -1,6 +1,7 @@
 import {
   buildFacebookShareUrl,
   buildWhatsAppUrl,
+  decodeJwtClaims,
   escapeHtml,
   formatActorRoleLabel,
   formatExactDateTime,
@@ -8,13 +9,19 @@ import {
   formatPetEnergyLabel,
   formatPetGenderLabel,
   formatPetSizeLabel,
+  formatRelativeTimeShort,
+  getMaxPhotosForRole,
   getMessageDayKey,
+  hasMinimumLevel1Verification,
   isApiRequestUrl,
+  isPrivilegedRescuerRole,
+  normalizeSearchText,
   sanitizeBase64RasterDataUrl,
   sanitizeCsvCell,
   sanitizeHttpUrl,
   sanitizeImageSrc,
   sanitizeInternalPath,
+  sanitizeTelHref,
 } from './app-helpers.util';
 
 describe('app-helpers.util', () => {
@@ -132,6 +139,56 @@ describe('app-helpers.util', () => {
       expect(formatPetSizeLabel(undefined)).toBe('No especificado');
       expect(formatPetEnergyLabel('ALTO')).toBe('Alto · Activo');
       expect(formatPetEnergyLabel('')).toBe('No especificado');
+    });
+  });
+
+  describe('security, role, phone, relative time & JWT helpers', () => {
+    it('normalizes accented search text cleanly', () => {
+      expect(normalizeSearchText('  Perro Cariñoso · La Cañada ')).toBe(
+        'perro carinoso · la canada',
+      );
+      expect(normalizeSearchText(null)).toBe('');
+    });
+
+    it('evaluates privileged roles, photo quotas, and Level 1 verification', () => {
+      expect(isPrivilegedRescuerRole('ADMIN')).toBe(true);
+      expect(isPrivilegedRescuerRole('RESCATISTA_VERIFICADO')).toBe(true);
+      expect(isPrivilegedRescuerRole('ALBERGUE')).toBe(true);
+      expect(isPrivilegedRescuerRole('USUARIO_GENERAL')).toBe(false);
+
+      expect(getMaxPhotosForRole('ADMIN')).toBe(6);
+      expect(getMaxPhotosForRole('CLINICA_ALIADA')).toBe(6);
+      expect(getMaxPhotosForRole('USUARIO_GENERAL')).toBe(3);
+
+      expect(hasMinimumLevel1Verification({ role: 'ALBERGUE' })).toBe(true);
+      expect(hasMinimumLevel1Verification({ phone: '418-123-4567' })).toBe(true);
+      expect(hasMinimumLevel1Verification({ phone: '12345' })).toBe(false);
+      expect(hasMinimumLevel1Verification(null)).toBe(false);
+    });
+
+    it('sanitizes tel: links and rejects malicious schemes', () => {
+      expect(sanitizeTelHref('+52 (418) 123-4567')).toBe('tel:+524181234567');
+      expect(sanitizeTelHref('4181234567')).toBe('tel:4181234567');
+      expect(sanitizeTelHref('javascript:alert(1)')).toBe('');
+      expect(sanitizeTelHref('123')).toBe('');
+    });
+
+    it('formats compact and verbose relative timestamps', () => {
+      const base = new Date('2026-12-28T18:00:00Z').getTime();
+      expect(formatRelativeTimeShort('2026-12-28T17:59:30Z', 'compact', base)).toBe('Ahora');
+      expect(formatRelativeTimeShort('2026-12-28T17:59:30Z', 'verbose', base)).toBe('Justo ahora');
+      expect(formatRelativeTimeShort('2026-12-28T17:50:00Z', 'compact', base)).toBe('10m');
+      expect(formatRelativeTimeShort('2026-12-28T17:50:00Z', 'verbose', base)).toBe('Hace 10 min');
+      expect(formatRelativeTimeShort('2026-12-27T17:00:00Z', 'verbose', base)).toBe('Ayer');
+    });
+
+    it('decodes valid JWT claims safely and rejects malformed tokens', () => {
+      const encode = (obj: object) =>
+        btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const token = `${encode({ alg: 'HS256' })}.${encode({ sub: 'u-123', role: 'ADMIN', exp: 1999999999 })}.sig`;
+      expect(decodeJwtClaims(token)).toEqual({ sub: 'u-123', role: 'ADMIN', exp: 1999999999 });
+      expect(decodeJwtClaims('not-a-jwt')).toBeNull();
+      expect(decodeJwtClaims(null)).toBeNull();
     });
   });
 });

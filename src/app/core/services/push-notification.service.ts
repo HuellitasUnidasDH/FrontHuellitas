@@ -9,6 +9,7 @@ import { NotificationService } from './notification.service';
 import { SocialNotificationService } from './social-notification.service';
 import { DirectMessageService } from './direct-message.service';
 import { ApiResponse } from '../models/api-response.model';
+import { sanitizeInternalPath } from '../utils/app-helpers.util';
 
 export type PushStatus =
   | 'unsupported'
@@ -187,10 +188,14 @@ export class PushNotificationService {
     this.listenersAttached = true;
 
     navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
-      const data = event.data || {};
+      if (typeof window !== 'undefined' && event.origin && event.origin !== window.location.origin) {
+        return;
+      }
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
       try {
         if (data.type === 'PUSH_NAVIGATE' && typeof data.url === 'string') {
-          this.router.navigateByUrl(this.safeInternalUrl(data.url));
+          this.router.navigateByUrl(sanitizeInternalPath(data.url, '/'));
         } else if (data.type === 'PUSH_FOREGROUND') {
           if (typeof window !== 'undefined') {
             (window as any).__lastHuellitasSwPushTs = Date.now();
@@ -206,17 +211,6 @@ export class PushNotificationService {
         // Nunca romper la app por un mensaje del SW
       }
     });
-  }
-
-  /** Evita redirecciones externas: solo rutas internas de la app */
-  private safeInternalUrl(url: string): string {
-    try {
-      const parsed = new URL(url, window.location.origin);
-      if (parsed.origin !== window.location.origin) return '/';
-      return parsed.pathname + parsed.search + parsed.hash;
-    } catch {
-      return '/';
-    }
   }
 
   /** Campana estilo iPhone para notificaciones entrantes */
@@ -543,15 +537,24 @@ export class PushNotificationService {
   /**
    * Se invoca justo ANTES de cerrar sesión para que un dispositivo compartido
    * no siga recibiendo alertas de la cuenta anterior.
+   * Recibe el accessToken capturado antes de limpiar storage para evitar race condition 401.
    */
-  unsubscribeBeforeLogout(): void {
+  unsubscribeBeforeLogout(accessToken?: string | null): void {
     if (!this.supported()) return;
+    const token = accessToken ?? this.auth.getAccessToken();
+    const headers: Record<string, string> = { 'X-Silent': '1' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       navigator.serviceWorker.getRegistration().then((reg) => {
         reg?.pushManager.getSubscription().then((sub) => {
           if (!sub) return;
           this.http
-            .delete(`${this.apiUrl}/subscribe`, { body: { endpoint: sub.endpoint } })
+            .delete(`${this.apiUrl}/subscribe`, {
+              body: { endpoint: sub.endpoint },
+              headers,
+            })
             .subscribe({ error: () => {} });
           sub.unsubscribe().catch(() => {});
         });

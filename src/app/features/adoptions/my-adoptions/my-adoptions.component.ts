@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AdoptionService } from '../../../core/services/adoption.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ImageUploadService } from '../../../core/services/image-upload.service';
@@ -21,6 +22,7 @@ import {
   getStageMeta,
   groupFollowupsByPet,
 } from '../shared/adoption-helpers.util';
+import { sanitizeImageSrc } from '../../../core/utils/app-helpers.util';
 
 @Component({
   selector: 'app-my-adoptions',
@@ -330,7 +332,7 @@ import {
                         </div>
 
                         @if (fol.proofPhotoUrl) {
-                          <a [href]="fol.proofPhotoUrl" target="_blank" rel="noopener noreferrer" class="block">
+                          <a [href]="safeImageHref(fol.proofPhotoUrl)" target="_blank" rel="noopener noreferrer" class="block">
                             <img [src]="fol.proofPhotoUrl" [alt]="'Seguimiento ' + mLabel.label" class="w-full h-36 rounded-xl object-cover border border-emerald-500/30" />
                           </a>
                           @if (fol.proofNotes) {
@@ -550,6 +552,7 @@ export class MyAdoptionsComponent implements OnInit, OnDestroy {
   pendingProofFiles = signal<Record<string, File>>({});
   pendingProofPreviews = signal<Record<string, string>>({});
   proofNotesByFollowup: Record<string, string> = {};
+  safeImageHref = sanitizeImageSrc;
 
   stepLabels = [
     { num: 1, code: '01', title: 'Entrevista' },
@@ -570,35 +573,17 @@ export class MyAdoptionsComponent implements OnInit, OnDestroy {
 
   loadAll(): void {
     this.isLoading.set(true);
-    let pending = 3;
-    const done = () => {
-      pending--;
-      if (pending <= 0) this.isLoading.set(false);
-    };
-
-    this.adoptionService.getMyApplications().subscribe({
-      next: (apps) => {
+    forkJoin({
+      apps: this.adoptionService.getMyApplications().pipe(catchError(() => of([]))),
+      fols: this.adoptionService.getMyFollowups().pipe(catchError(() => of([]))),
+      pub: this.adoptionService.getMyPublishedProgress().pipe(catchError(() => of([]))),
+    })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe(({ apps, fols, pub }) => {
         this.applications.set(apps || []);
-        done();
-      },
-      error: () => done(),
-    });
-
-    this.adoptionService.getMyFollowups().subscribe({
-      next: (fols) => {
         this.myFollowups.set(fols || []);
-        done();
-      },
-      error: () => done(),
-    });
-
-    this.adoptionService.getMyPublishedProgress().subscribe({
-      next: (pub) => {
         this.publishedProgress.set(pub || []);
-        done();
-      },
-      error: () => done(),
-    });
+      });
   }
 
   stageMeta(status: AdoptionRequest['status']) {

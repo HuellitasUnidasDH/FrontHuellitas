@@ -204,7 +204,12 @@ export class ResetPasswordComponent implements OnInit {
   ngOnInit(): void {
     const tokenParam = this.route.snapshot.queryParamMap.get('token');
     if (tokenParam) {
-      this.token.set(tokenParam);
+      this.token.set(tokenParam.trim());
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
     }
   }
 

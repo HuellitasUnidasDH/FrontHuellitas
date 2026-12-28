@@ -45,6 +45,8 @@ export class SocialNotificationService {
         this.startPolling();
       } else {
         this.stopPolling();
+        this.knownNotificationIds.clear();
+        this.initialLoadCompleted = false;
         this.notificationsSignal.set([]);
         this.unreadCountSignal.set(0);
       }

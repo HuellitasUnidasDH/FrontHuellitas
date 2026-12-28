@@ -328,3 +328,142 @@ export function formatPetEnergyLabel(
       return defaultLabel;
   }
 }
+
+/**
+ * Normalizes text for accent-insensitive, case-insensitive local search.
+ */
+export function normalizeSearchText(value?: string | null): string {
+  return (value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+/**
+ * Returns true when the role grants rescuer/shelter/admin operational privileges.
+ */
+export function isPrivilegedRescuerRole(role?: string | null): boolean {
+  return (
+    role === 'ADMIN' ||
+    role === 'RESCATISTA_VERIFICADO' ||
+    role === 'ALBERGUE'
+  );
+}
+
+/**
+ * Returns the maximum number of photos permitted per publication for a given role.
+ */
+export function getMaxPhotosForRole(role?: string | null): number {
+  switch (role) {
+    case 'ADMIN':
+    case 'RESCATISTA_VERIFICADO':
+    case 'ALBERGUE':
+    case 'VETERINARIAN':
+    case 'CLINICA_ALIADA':
+      return 6;
+    default:
+      return 3;
+  }
+}
+
+/**
+ * Checks whether a user meets Level 1+ verification criteria (rescuer/admin role,
+ * verificationLevel >= 1, verified phone flag, or a 10+ digit phone number).
+ */
+export function hasMinimumLevel1Verification(
+  user?: {
+    role?: string | null;
+    verificationLevel?: number | null;
+    isPhoneVerified?: boolean | null;
+    phone?: string | null;
+  } | null,
+): boolean {
+  if (!user) return false;
+  if (isPrivilegedRescuerRole(user.role)) return true;
+  if ((user.verificationLevel ?? 0) >= 1 || user.isPhoneVerified) return true;
+  return (user.phone || '').replace(/\D/g, '').length >= 10;
+}
+
+/**
+ * Sanitizes a phone number for `tel:` href bindings, blocking non-phone schemes.
+ */
+export function sanitizeTelHref(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') return '';
+  const cleaned = phone.trim().replace(/[^\d+]/g, '');
+  const normalized = cleaned.startsWith('+')
+    ? `+${cleaned.slice(1).replace(/\+/g, '')}`
+    : cleaned.replace(/\+/g, '');
+  const digitCount = normalized.replace(/\D/g, '').length;
+  return digitCount >= 7 ? `tel:${normalized}` : '';
+}
+
+/**
+ * Formats an ISO timestamp relative to `referenceDate` in compact (`5m`, `2h`)
+ * or verbose (`Hace 5 min`, `Hace 2 h`, `Ayer`) Spanish style.
+ */
+export function formatRelativeTimeShort(
+  dateStr?: string | null,
+  style: 'compact' | 'verbose' = 'compact',
+  referenceMs = Date.now(),
+): string {
+  if (!dateStr) return style === 'verbose' ? 'Hace un momento' : '';
+  const targetMs = new Date(dateStr).getTime();
+  if (Number.isNaN(targetMs)) return style === 'verbose' ? 'Hace un momento' : '';
+
+  const diffSec = Math.max(0, Math.floor((referenceMs - targetMs) / 1000));
+  if (diffSec < 60) return style === 'verbose' ? 'Justo ahora' : 'Ahora';
+
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) {
+    return style === 'verbose' ? `Hace ${diffMin} min` : `${diffMin}m`;
+  }
+
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) {
+    return style === 'verbose' ? `Hace ${diffHrs} h` : `${diffHrs}h`;
+  }
+
+  const diffDays = Math.floor(diffHrs / 24);
+  if (style === 'verbose' && diffDays === 1) return 'Ayer';
+  if (diffDays < 7) {
+    return style === 'verbose' ? `Hace ${diffDays} d` : `${diffDays}d`;
+  }
+
+  return new Date(targetMs).toLocaleDateString('es-MX', {
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/**
+ * Safely decodes the JSON payload of a JWT without validating its signature.
+ * Never throws; returns `null` for malformed tokens.
+ */
+export function decodeJwtClaims(
+  token: string | null | undefined,
+): { sub?: string; role?: string; exp?: number } | null {
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const jsonPayload = decodeURIComponent(
+      binary
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join(''),
+    );
+    const parsed = JSON.parse(jsonPayload);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      sub: typeof parsed.sub === 'string' ? parsed.sub : undefined,
+      role: typeof parsed.role === 'string' ? parsed.role : undefined,
+      exp: typeof parsed.exp === 'number' ? parsed.exp : undefined,
+    };
+  } catch {
+    return null;
+  }
+}

@@ -4,7 +4,7 @@ import { AllyService } from '../../core/services/ally.service';
 import { NavigationHistoryService } from '../../core/services/navigation-history.service';
 import { Ally, AllyCategory } from '../../core/models/ally.model';
 import { BRAND_CONFIG } from '../../core/constants/brand.constants';
-import { buildWhatsAppUrl } from '../../core/utils/app-helpers.util';
+import { buildWhatsAppUrl, sanitizeTelHref } from '../../core/utils/app-helpers.util';
 
 @Component({
   selector: 'app-allies-directory',
@@ -146,12 +146,14 @@ import { buildWhatsAppUrl } from '../../core/utils/app-helpers.util';
                       <span>💬</span> WhatsApp
                     </a>
                   }
-                  <a
-                    [href]="'tel:' + ally.phone"
-                    class="py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-                  >
-                    📞 Llamar
-                  </a>
+                  @if (getTelHref(ally.phone); as telHref) {
+                    <a
+                      [href]="telHref"
+                      class="py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      📞 Llamar
+                    </a>
+                  }
                 </div>
               </div>
             }
@@ -209,6 +211,10 @@ export class AlliesDirectoryComponent implements OnInit {
       case 'TIENDA_ALIMENTOS': return '🥣';
       default: return '🏥';
     }
+  }
+
+  getTelHref(phone?: string | null): string {
+    return sanitizeTelHref(phone);
   }
 
   getWhatsAppUrl(phone: string, name: string): string {

@@ -22,6 +22,7 @@ import {
   formatPetGenderLabel,
   formatPetSizeLabel,
   sanitizeBase64RasterDataUrl,
+  sanitizeImageSrc,
 } from '../../../core/utils/app-helpers.util';
 
 @Component({
@@ -438,7 +439,7 @@ import {
               @if (request().addressProofUrl) {
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-1">
                   <span class="text-[10px] font-black uppercase text-slate-400 block">Comprobante de Domicilio</span>
-                  <a [href]="request().addressProofUrl" target="_blank" rel="noopener noreferrer" class="block">
+                  <a [href]="safeImageHref(request().addressProofUrl)" target="_blank" rel="noopener noreferrer" class="block">
                     <img
                       [src]="request().addressProofUrl"
                       alt="Comprobante de domicilio"
@@ -450,7 +451,7 @@ import {
               @if (request().handoverPhotoUrl) {
                 <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-1">
                   <span class="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 block">Foto Oficial de Entrega</span>
-                  <a [href]="request().handoverPhotoUrl" target="_blank" rel="noopener noreferrer" class="block">
+                  <a [href]="safeImageHref(request().handoverPhotoUrl)" target="_blank" rel="noopener noreferrer" class="block">
                     <img
                       [src]="request().handoverPhotoUrl"
                       alt="Entrega oficial"
@@ -482,6 +483,7 @@ export class AdoptionAgreementDocumentComponent {
   hasDrawnSignature = signal(false);
   attemptedSubmit = signal(false);
   touchedFields = signal<Record<string, boolean>>({});
+  safeImageHref = sanitizeImageSrc;
   private drawing = false;
 
   form = {
@@ -635,14 +637,6 @@ export class AdoptionAgreementDocumentComponent {
     });
   }
 
-  private escapeHtml(str?: string | null): string {
-    return (str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   printConvenio(): void {
     if (typeof window === 'undefined') return;
     const req = this.request();
@@ -663,7 +657,7 @@ export class AdoptionAgreementDocumentComponent {
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<title>Convenio de Adopción - ${this.escapeHtml(pet?.name)}</title>
+<title>Convenio de Adopción - ${escapeHtml(pet?.name)}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 28px 34px; font-size: 12px; line-height: 1.5; }
   h1 { font-size: 18px; margin: 0 0 4px; color: #065f46; text-align: center; }
@@ -680,13 +674,13 @@ export class AdoptionAgreementDocumentComponent {
 </head>
 <body>
   <h1>CONVENIO DE ADOPCIÓN RESPONSABLE</h1>
-  <div class="sub">${this.escapeHtml(this.brand.fullName)} • ${this.escapeHtml(this.brand.fullLocation)}</div>
+  <div class="sub">${escapeHtml(this.brand.fullName)} • ${escapeHtml(this.brand.fullLocation)}</div>
 
   <h2>Descripción de la Mascota</h2>
   <table>
-    <tr><th>Nombre</th><td>${this.escapeHtml(pet?.name)}</td><th>Especie / Raza</th><td>${this.escapeHtml(pet?.species)} • ${this.escapeHtml(pet?.breed || 'No especificada')}</td></tr>
-    <tr><th>Edad Aprox.</th><td>${this.escapeHtml(pet?.approximateAge || 'N/D')}</td><th>Sexo / Tamaño</th><td>${this.genderLabel(pet?.gender)} • ${this.escapeHtml(this.sizeLabel(pet?.size))}</td></tr>
-    <tr><th>Color / Señas</th><td>${this.escapeHtml(pet?.color || 'N/D')} ${this.escapeHtml(pet?.specialMarks || '')}</td><th>Esterilizado</th><td>${pet?.isSterilized ? 'Sí' : 'No (Compromiso 5-6 meses)'}</td></tr>
+    <tr><th>Nombre</th><td>${escapeHtml(pet?.name)}</td><th>Especie / Raza</th><td>${escapeHtml(pet?.species)} • ${escapeHtml(pet?.breed || 'No especificada')}</td></tr>
+    <tr><th>Edad Aprox.</th><td>${escapeHtml(pet?.approximateAge || 'N/D')}</td><th>Sexo / Tamaño</th><td>${escapeHtml(this.genderLabel(pet?.gender))} • ${escapeHtml(this.sizeLabel(pet?.size))}</td></tr>
+    <tr><th>Color / Señas</th><td>${escapeHtml(pet?.color || 'N/D')} ${escapeHtml(pet?.specialMarks || '')}</td><th>Esterilizado</th><td>${pet?.isSterilized ? 'Sí' : 'No (Compromiso 5-6 meses)'}</td></tr>
   </table>
 
   <h2>Compromisos de Cuidado y Cláusulas</h2>
@@ -702,20 +696,20 @@ export class AdoptionAgreementDocumentComponent {
 
   <h2>Adoptante</h2>
   <table>
-    <tr><th>Nombre</th><td>${this.escapeHtml(req.adopterAgreementFullName || this.form.adopterFullName || req.adopter?.fullName)}</td><th>Teléfono</th><td>${this.escapeHtml(req.adopterAgreementPhone || this.form.adopterPhone || req.adopter?.phone)}</td></tr>
-    <tr><th>Domicilio</th><td>${this.escapeHtml(req.adopterAddress || this.form.adopterAddress)}</td><th>Redes Sociales</th><td>${this.escapeHtml(req.adopterSocialMedia || this.form.adopterSocialMedia)}</td></tr>
+    <tr><th>Nombre</th><td>${escapeHtml(req.adopterAgreementFullName || this.form.adopterFullName || req.adopter?.fullName)}</td><th>Teléfono</th><td>${escapeHtml(req.adopterAgreementPhone || this.form.adopterPhone || req.adopter?.phone)}</td></tr>
+    <tr><th>Domicilio</th><td>${escapeHtml(req.adopterAddress || this.form.adopterAddress)}</td><th>Redes Sociales</th><td>${escapeHtml(req.adopterSocialMedia || this.form.adopterSocialMedia)}</td></tr>
   </table>
 
   <div class="sigs">
     <div class="sig-box">
       ${sigImg}
       <strong>Adoptante</strong><br/>
-      <span>${this.escapeHtml(req.adopterAgreementFullName || req.adopter?.fullName)}</span>
+      <span>${escapeHtml(req.adopterAgreementFullName || req.adopter?.fullName)}</span>
     </div>
     <div class="sig-box">
       <div style="height:60px;"></div>
       <strong>Rescatista Responsable</strong><br/>
-      <span>${this.escapeHtml(req.evaluatedByRescuer?.fullName || this.brand.fullName)}</span>
+      <span>${escapeHtml(req.evaluatedByRescuer?.fullName || this.brand.fullName)}</span>
     </div>
   </div>
 </body>

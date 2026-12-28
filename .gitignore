@@ -47,3 +47,7 @@ Thumbs.db
 *.local.md
 *credenciales*
 *accesos*
+.env
+.env.*
+!.env.example
+backups_pre_auditoria/

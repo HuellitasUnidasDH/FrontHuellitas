@@ -292,17 +292,7 @@ export const ADOPTION_STATUS_META: Record<string, { label: string; badgeClass: s
   },
 };
 
-/**
- * Normalizes text for accent-insensitive, case-insensitive local search.
- */
-export function normalizeSearchText(value?: string | null): string {
-  if (!value) return '';
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
+export { normalizeSearchText } from '../../core/utils/app-helpers.util';
 
 export function downloadCsv(filename: string, headers: string[], rows: (string | number | boolean | null | undefined)[][]): void {
   const csv = [

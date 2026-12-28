@@ -6,6 +6,9 @@ import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 import { NotificationService } from './notification.service';
 import { PushNotificationService } from './push-notification.service';
+import { FeedCacheService } from '../../features/feed/feed-cache.service';
+import { DirectMessageService } from './direct-message.service';
+import { decodeJwtClaims, getMaxPhotosForRole } from '../utils/app-helpers.util';
 import {
   User,
   UserRole,
@@ -86,18 +89,7 @@ export class AuthService {
    * - Rescatistas, Albergues, Veterinarios, Clínicas Aliadas y Admin: hasta 6 fotos.
    * - Usuarios generales / Dueños / Adoptantes: hasta 3 fotos.
    */
-  public maxPhotosAllowed = computed(() => {
-    const role = this.userRole();
-    if (!role) return 3;
-    const privilegedRoles: UserRole[] = [
-      UserRole.ADMIN,
-      UserRole.RESCATISTA_VERIFICADO,
-      UserRole.ALBERGUE,
-      UserRole.VETERINARIAN,
-      UserRole.CLINICA_ALIADA,
-    ];
-    return privilegedRoles.includes(role) ? 6 : 3;
-  });
+  public maxPhotosAllowed = computed(() => getMaxPhotosForRole(this.userRole()));
 
   public needsPrivacyAcceptance = computed(() => {
     const user = this.currentUserSignal();
@@ -174,24 +166,11 @@ export class AuthService {
    * Decodifica el payload de un JWT y comprueba si ya expiró (o está por expirar en bufferSeconds).
    */
   public isTokenExpired(token: string | null, bufferSeconds = 15): boolean {
-    if (!token) return true;
-    try {
-      const parts = token.split('.');
-      if (parts.length !== 3) return true;
-      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join(''),
-      );
-      const payload = JSON.parse(jsonPayload);
-      if (!payload.exp) return false;
-      const expiresAtMs = payload.exp * 1000;
-      return Date.now() >= expiresAtMs - bufferSeconds * 1000;
-    } catch {
-      return true;
-    }
+    const payload = decodeJwtClaims(token);
+    if (!payload) return true;
+    if (!payload.exp) return false;
+    const expiresAtMs = payload.exp * 1000;
+    return Date.now() >= expiresAtMs - bufferSeconds * 1000;
   }
 
   /**
@@ -240,6 +219,12 @@ export class AuthService {
   }
 
   public clearSessionSilent(): void {
+    try {
+      this.injector.get(FeedCacheService, null)?.clearAll();
+      this.injector.get(DirectMessageService, null)?.stopPolling();
+    } catch {
+      // ignore teardown errors
+    }
     this.storage.clear();
     this.currentUserSignal.set(null);
   }
@@ -351,25 +336,31 @@ export class AuthService {
   }
 
   logout(showNotification = true): void {
-    // Gracefully unsubscribe Web Push from backend before clearing session tokens
+    // Capture accessToken BEFORE clearing storage so logout & push unsubscribe authenticate cleanly
+    const token = this.getAccessToken();
+
     try {
       const pushService = this.injector.get(PushNotificationService, null);
       if (pushService) {
-        pushService.unsubscribeBeforeLogout();
+        pushService.unsubscribeBeforeLogout(token);
       }
     } catch {
       // Ignored: fail-safe
     }
 
-    const token = this.getAccessToken();
     if (token && !this.isTokenExpired(token, 0)) {
-      this.http.post(`${this.API_URL}/logout`, {}).subscribe({
-        error: () => {}, // Ignore server error on logout
-      });
+      this.http
+        .post(
+          `${this.API_URL}/logout`,
+          {},
+          { headers: { Authorization: `Bearer ${token}`, 'X-Silent': '1' } },
+        )
+        .subscribe({
+          error: () => {}, // Ignore server error on logout
+        });
     }
 
-    this.storage.clear();
-    this.currentUserSignal.set(null);
+    this.clearSessionSilent();
     this.router.navigate(['/auth/login']);
     if (showNotification) {
       this.notification.info('Sesión finalizada', 'Hasta pronto');
@@ -403,7 +394,11 @@ export class AuthService {
     const userStr = this.storage.getItem('user');
     if (!userStr) return null;
     try {
-      const user = JSON.parse(userStr);
+      const user = JSON.parse(userStr) as User;
+      if (!user || typeof user !== 'object' || typeof user.id !== 'string') {
+        this.storage.clear();
+        return null;
+      }
       const accessToken = this.storage.getItem('token');
       const refreshToken = this.storage.getItem('refresh_token');
       // Si no existe ningún token o ambos están expirados desde el inicio, no cargar sesión fantasma
@@ -414,6 +409,17 @@ export class AuthService {
       if (this.isTokenExpired(accessToken, 0) && this.isTokenExpired(refreshToken, 0)) {
         this.storage.clear();
         return null;
+      }
+      // Cross-check stored user metadata against JWT claims to prevent localStorage UI spoofing
+      const claims = decodeJwtClaims(accessToken);
+      if (claims) {
+        if (claims.sub && claims.sub !== user.id) {
+          this.storage.clear();
+          return null;
+        }
+        if (claims.role) {
+          user.role = claims.role as UserRole;
+        }
       }
       return user;
     } catch {
