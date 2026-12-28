@@ -10,6 +10,7 @@ import { PwaInstallComponent } from './shared/components/pwa-install/pwa-install
 import { AuthService } from './core/services/auth.service';
 import { ConfirmService } from './core/services/confirm.service';
 import { NavigationHistoryService } from './core/services/navigation-history.service';
+import { ServerWakeupService } from './core/services/server-wakeup.service';
 
 import { BRAND_CONFIG } from './core/constants/brand.constants';
 
@@ -32,6 +33,7 @@ export class App {
   brand = BRAND_CONFIG;
   authService = inject(AuthService);
   confirmService = inject(ConfirmService);
+  serverWakeup = inject(ServerWakeupService);
   private router = inject(Router);
   private readonly navHistory = inject(NavigationHistoryService);
   isManualPrivacyOpen = signal(false);

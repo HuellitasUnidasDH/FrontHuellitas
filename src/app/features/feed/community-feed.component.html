@@ -322,7 +322,7 @@
           class="grid grid-cols-1 gap-4 sm:gap-6 items-stretch"
           [ngClass]="singlePostModeId() ? 'max-w-3xl mx-auto w-full' : 'md:grid-cols-2'"
         >
-          @for (post of filteredPosts(); track post.id) {
+          @for (post of visiblePosts(); track post.id) {
             <article
               [id]="'post-' + post.id"
               [ngClass]="highlightedPostId() === post.id ? 'ring-2 ring-emerald-500 border-emerald-500 shadow-lg' : 'border-slate-200/80 dark:border-slate-800/80'"
@@ -409,6 +409,7 @@
                     (click)="openLightbox(post, post.activePhotoIndex || 0)"
                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-zoom-in"
                     loading="lazy"
+                    decoding="async"
                     title="Toca para ampliar"
                   />
 
@@ -1043,16 +1044,30 @@
             </article>
           }
         </section>
+
+        @if (remainingPostsCount() > 0 && !singlePostModeId()) {
+          <div class="flex justify-center pt-2 pb-4">
+            <button
+              type="button"
+              (click)="loadMorePosts()"
+              class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-emerald-500 hover:text-slate-950 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-emerald-500 text-xs font-extrabold shadow-sm transition-all cursor-pointer active:scale-95"
+            >
+              Mostrar más publicaciones (quedan {{ remainingPostsCount() }})
+            </button>
+          </div>
+        }
       }
 
-      @if (reportModalTarget(); as reportTarget) {
-        <app-report-content-modal
-          [targetType]="reportTarget.targetType"
-          [targetId]="reportTarget.targetId"
-          [targetTitle]="reportTarget.title"
-          [targetSubtitle]="reportTarget.subtitle"
-          (closed)="closeReportModal()"
-        />
+      @defer (when reportModalTarget()) {
+        @if (reportModalTarget(); as reportTarget) {
+          <app-report-content-modal
+            [targetType]="reportTarget.targetType"
+            [targetId]="reportTarget.targetId"
+            [targetTitle]="reportTarget.title"
+            [targetSubtitle]="reportTarget.subtitle"
+            (closed)="closeReportModal()"
+          />
+        }
       }
 
       <!-- ======================================================== -->
@@ -1181,12 +1196,14 @@
                     </div>
                   </div>
                 } @else {
-                  <app-adoption-request-form
-                    [pet]="selectedPetForAdoption()!"
-                    [isSubmitting]="isSubmittingAdoption()"
-                    (submitted)="submitAdoptionRequest($event)"
-                    (cancelled)="closeAdoptionModal()"
-                  />
+                  @defer (when selectedPetForAdoption()) {
+                    <app-adoption-request-form
+                      [pet]="selectedPetForAdoption()!"
+                      [isSubmitting]="isSubmittingAdoption()"
+                      (submitted)="submitAdoptionRequest($event)"
+                      (cancelled)="closeAdoptionModal()"
+                    />
+                  }
                 }
               </div>
             }
@@ -1194,31 +1211,37 @@
         </div>
       }
 
-      @if (selectedLostPetForSighting(); as sightingReport) {
-        <app-feed-sighting-modal
-          [report]="sightingReport"
-          (sightingCreated)="onSightingCreated($event)"
-          (closed)="closeSightingModal()"
+      @defer (when selectedLostPetForSighting()) {
+        @if (selectedLostPetForSighting(); as sightingReport) {
+          <app-feed-sighting-modal
+            [report]="sightingReport"
+            (sightingCreated)="onSightingCreated($event)"
+            (closed)="closeSightingModal()"
+          />
+        }
+      }
+
+      @defer (when isReportLostModalOpen()) {
+        <app-feed-publication-modal
+          [isOpen]="isReportLostModalOpen()"
+          [initialType]="composerInitialType()"
+          [editingReport]="editingReportTarget()"
+          [colonias]="colonias()"
+          (postUpserted)="onPublicationUpserted($event)"
+          (openPosterForReport)="openPosterModalForReport($event)"
+          (closed)="closeReportLostModal()"
         />
       }
 
-      <app-feed-publication-modal
-        [isOpen]="isReportLostModalOpen()"
-        [initialType]="composerInitialType()"
-        [editingReport]="editingReportTarget()"
-        [colonias]="colonias()"
-        (postUpserted)="onPublicationUpserted($event)"
-        (openPosterForReport)="openPosterModalForReport($event)"
-        (closed)="closeReportLostModal()"
-      />
-
-      @if (lightboxPost(); as lbPost) {
-        <app-feed-lightbox-modal
-          [post]="lbPost"
-          [index]="lightboxIndex()"
-          (indexChange)="lightboxIndex.set($event)"
-          (closed)="closeLightbox()"
-        />
+      @defer (when lightboxPost()) {
+        @if (lightboxPost(); as lbPost) {
+          <app-feed-lightbox-modal
+            [post]="lbPost"
+            [index]="lightboxIndex()"
+            (indexChange)="lightboxIndex.set($event)"
+            (closed)="closeLightbox()"
+          />
+        }
       }
 
       <!-- ======================================================== -->
@@ -1336,11 +1359,13 @@
         </div>
       }
 
-      @if (posterModalTarget(); as posterPayload) {
-        <app-poster-qr-modal
-          [data]="posterPayload"
-          (closed)="closePosterModal()"
-        />
+      @defer (when posterModalTarget()) {
+        @if (posterModalTarget(); as posterPayload) {
+          <app-poster-qr-modal
+            [data]="posterPayload"
+            (closed)="closePosterModal()"
+          />
+        }
       }
 
     </div>

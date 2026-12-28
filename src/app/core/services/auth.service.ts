@@ -71,7 +71,7 @@ export class AuthService {
   public privacyPolicy = this.privacyPolicySignal.asReadonly();
 
   // Shared observable to deduplicate concurrent token refresh calls
-  private refreshInProgress$: Observable<{ accessToken: string; refreshToken: string }> | null = null;
+  private refreshInProgress$: Observable<{ accessToken: string }> | null = null;
 
   // Reactive state with Signals
   private currentUserSignal = signal<User | null>(this.loadStoredUser());
@@ -175,47 +175,36 @@ export class AuthService {
 
   /**
    * Verifica al iniciar la aplicación si el token sigue vigente.
-   * - Si el accessToken venció pero hay un refreshToken válido, renueva en silencio.
-   * - Si ambos vencieron (o no hay tokens válidos), limpia la sesión de inmediato
-   *   para evitar que aparezca como "sesión iniciada" cuando ya caducó.
+   * - Si el accessToken venció o no existe (por ejemplo, tras reiniciar el navegador con cookie HttpOnly persistente),
+   *   intenta renovar silenciosamente usando la cookie HttpOnly.
+   * - Solo limpia la sesión si el servidor rechaza explícitamente (401/403), nunca por microcorte de red.
    */
   private validateSessionOnStartup(): void {
     const storedUser = this.currentUserSignal();
     if (!storedUser) return;
 
     const accessToken = this.getAccessToken();
-    const refreshToken = this.getRefreshToken();
 
-    // Si no hay tokens o el refreshToken ya caducó definitivamente, cerrar sesión silenciosamente
-    if (!accessToken && !refreshToken) {
-      this.clearSessionSilent();
-      return;
-    }
-
-    if (this.isTokenExpired(accessToken, 60)) {
-      if (refreshToken && !this.isTokenExpired(refreshToken, 10)) {
-        // Renovar silenciosamente al arrancar la app.
-        // Solo limpiar sesión si el servidor rechaza el token (401/403), nunca por microcorte de red en el celular.
-        this.refreshToken().subscribe({
-          next: () => this.syncPrivacyStatusFromServer(),
-          error: (err) => {
-            if (err?.status === 401 || err?.status === 403) {
-              this.clearSessionSilent();
-            }
-          },
-        });
-      } else {
-        // El token ya caducó y no hay refresh token válido -> limpiar estado inmediatamente
-        this.clearSessionSilent();
-      }
+    if (!accessToken || this.isTokenExpired(accessToken, 60)) {
+      this.refreshToken().subscribe({
+        next: () => this.syncPrivacyStatusFromServer(),
+        error: (err) => {
+          if (err?.status === 401 || err?.status === 403) {
+            this.clearSessionSilent();
+          }
+        },
+      });
     } else if (typeof queueMicrotask === 'function') {
       queueMicrotask(() => this.syncPrivacyStatusFromServer());
     }
   }
 
   public canAttemptRefresh(): boolean {
-    const refreshToken = this.getRefreshToken();
-    return Boolean(refreshToken && !this.isTokenExpired(refreshToken, 5));
+    return Boolean(
+      this.currentUserSignal() ||
+        this.storage.getItem('user') ||
+        this.storage.getItem('refresh_token'),
+    );
   }
 
   public clearSessionSilent(): void {
@@ -254,7 +243,9 @@ export class AuthService {
   login(credentials: LoginDto): Observable<AuthResponse> {
     const rememberMe = Boolean(credentials.rememberMe);
     return this.http
-      .post<ApiResponse<AuthResponse>>(`${this.API_URL}/login`, credentials)
+      .post<ApiResponse<AuthResponse>>(`${this.API_URL}/login`, credentials, {
+        withCredentials: true,
+      })
       .pipe(
         map((res) => res.data),
         tap((data) => {
@@ -269,7 +260,9 @@ export class AuthService {
 
   register(payload: RegisterDto): Observable<AuthResponse> {
     return this.http
-      .post<ApiResponse<AuthResponse>>(`${this.API_URL}/register`, payload)
+      .post<ApiResponse<AuthResponse>>(`${this.API_URL}/register`, payload, {
+        withCredentials: true,
+      })
       .pipe(
         map((res) => res.data),
         tap((data) => {
@@ -282,32 +275,32 @@ export class AuthService {
       );
   }
 
-  refreshToken(): Observable<{ accessToken: string; refreshToken: string }> {
-    const refreshToken = this.getRefreshToken();
-    if (!refreshToken || this.isTokenExpired(refreshToken, 5)) {
-      this.clearSessionSilent();
-      return throwError(() => new Error('No valid refresh token available'));
-    }
-
+  refreshToken(): Observable<{ accessToken: string }> {
     if (this.refreshInProgress$) {
       return this.refreshInProgress$;
     }
 
+    const legacyRefreshToken = this.storage.getItem('refresh_token');
+    const body = legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {};
+
     this.refreshInProgress$ = this.http
-      .post<ApiResponse<{ accessToken: string; refreshToken: string }>>(
+      .post<ApiResponse<{ accessToken: string }>>(
         `${this.API_URL}/refresh`,
-        { refreshToken },
+        body,
+        {
+          withCredentials: true,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        },
       )
       .pipe(
         map((res) => res.data),
         tap((tokens) => {
           this.storage.setItem('token', tokens.accessToken);
-          if (tokens.refreshToken) {
-            this.storage.setItem('refresh_token', tokens.refreshToken);
-          }
+          // Purgar cualquier refresh_token legado: la renovación ahora vive en cookie HttpOnly
+          this.storage.removeItem('refresh_token');
         }),
         catchError((err) => {
-          // Solo borrar sesión si el servidor rechazó el refresh token explícitamente (401/403).
+          // Solo borrar sesión si el servidor rechazó la cookie/sesión explícitamente (401/403).
           // Jamás cerrar sesión en el celular por un arranque en frío del servidor o cambio de red móvil (status 0 / 5xx).
           if (err?.status === 401 || err?.status === 403) {
             this.clearSessionSilent();
@@ -353,7 +346,10 @@ export class AuthService {
         .post(
           `${this.API_URL}/logout`,
           {},
-          { headers: { Authorization: `Bearer ${token}`, 'X-Silent': '1' } },
+          {
+            withCredentials: true,
+            headers: { Authorization: `Bearer ${token}`, 'X-Silent': '1' },
+          },
         )
         .subscribe({
           error: () => {}, // Ignore server error on logout
@@ -378,9 +374,8 @@ export class AuthService {
   private handleAuthSuccess(authData: AuthResponse, rememberMe = false): void {
     this.storage.setPersistenceMode(rememberMe);
     this.storage.setItem('token', authData.accessToken, rememberMe);
-    if (authData.refreshToken) {
-      this.storage.setItem('refresh_token', authData.refreshToken, rememberMe);
-    }
+    // El refreshToken viaja y se almacena únicamente en cookie HttpOnly gestionada por el backend
+    this.storage.removeItem('refresh_token');
     this.storage.setItem('user', JSON.stringify(authData.user), rememberMe);
     this.currentUserSignal.set(authData.user);
   }
@@ -400,17 +395,9 @@ export class AuthService {
         return null;
       }
       const accessToken = this.storage.getItem('token');
-      const refreshToken = this.storage.getItem('refresh_token');
-      // Si no existe ningún token o ambos están expirados desde el inicio, no cargar sesión fantasma
-      if (!accessToken && !refreshToken) {
-        this.storage.clear();
-        return null;
-      }
-      if (this.isTokenExpired(accessToken, 0) && this.isTokenExpired(refreshToken, 0)) {
-        this.storage.clear();
-        return null;
-      }
-      // Cross-check stored user metadata against JWT claims to prevent localStorage UI spoofing
+      // Cross-check stored user metadata against JWT claims when an accessToken is present.
+      // If accessToken expired or is missing, keep user temporarily so validateSessionOnStartup()
+      // can attempt a silent refresh via the HttpOnly cookie (and clear session on 401/403).
       const claims = decodeJwtClaims(accessToken);
       if (claims) {
         if (claims.sub && claims.sub !== user.id) {

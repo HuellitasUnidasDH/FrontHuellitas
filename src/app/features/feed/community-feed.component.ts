@@ -146,6 +146,9 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   filterGoodWithPets = signal<boolean>(false);
   showFiltersPanel = signal<boolean>(false);
 
+  // Progressive pagination for large community feeds
+  readonly visiblePageSize = signal<number>(20);
+
   isRescuerOrAdmin = computed(() =>
     isPrivilegedRescuerRole(this.authService.currentUser()?.role),
   );
@@ -161,6 +164,19 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       goodWithPets: this.filterGoodWithPets(),
     }),
   );
+
+  visiblePosts = computed(() => {
+    const list = this.filteredPosts();
+    return this.singlePostModeId() ? list : list.slice(0, this.visiblePageSize());
+  });
+
+  remainingPostsCount = computed(() =>
+    Math.max(0, this.filteredPosts().length - this.visiblePosts().length),
+  );
+
+  loadMorePosts(): void {
+    this.visiblePageSize.update((n) => n + 20);
+  }
 
   constructor() {
     const hydrated = this.feedCache.hydrateFromSessionStorage();
@@ -590,6 +606,7 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
 
   setFilter(filter: FeedFilterType): void {
     this.activeFilter.set(filter);
+    this.visiblePageSize.set(20);
     const tabMap: Partial<Record<FeedFilterType, string>> = {
       SE_BUSCA: 'perdidos',
       LOST: 'perdidos',
@@ -604,11 +621,11 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   }
 
   toggleFiltersPanel(): void { this.showFiltersPanel.update((v) => !v); }
-  toggleGoodWithKids(): void { this.filterGoodWithKids.update((v) => !v); }
-  toggleGoodWithPets(): void { this.filterGoodWithPets.update((v) => !v); }
-  onSearchChange(): void {}
-  onColoniaChange(): void {}
-  onSpeciesChange(): void {}
+  toggleGoodWithKids(): void { this.filterGoodWithKids.update((v) => !v); this.visiblePageSize.set(20); }
+  toggleGoodWithPets(): void { this.filterGoodWithPets.update((v) => !v); this.visiblePageSize.set(20); }
+  onSearchChange(): void { this.visiblePageSize.set(20); }
+  onColoniaChange(): void { this.visiblePageSize.set(20); }
+  onSpeciesChange(): void { this.visiblePageSize.set(20); }
 
   hasActiveFilters(): boolean {
     return Boolean(
@@ -627,6 +644,7 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
     this.filterGoodWithKids.set(false);
     this.filterGoodWithPets.set(false);
     this.activeFilter.set('ALL');
+    this.visiblePageSize.set(20);
   }
 
   // ==========================================

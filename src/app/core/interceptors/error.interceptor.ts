@@ -1,8 +1,9 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError, retry, timer } from 'rxjs';
+import { catchError, finalize, switchMap, throwError, retry, timer } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
+import { ServerWakeupService } from '../services/server-wakeup.service';
 import { environment } from '../../../environments/environment';
 import { isApiRequestUrl } from '../utils/app-helpers.util';
 
@@ -11,12 +12,24 @@ let lastConnectionErrorToastTs = 0;
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const notification = inject(NotificationService);
+  const serverWakeup = inject(ServerWakeupService);
   const isSilentRequest = req.headers.has('X-Silent');
+  const shouldTrackWakeup =
+    !isSilentRequest && isApiRequestUrl(req.url, environment.apiUrl);
   const outgoingReq = isSilentRequest
     ? req.clone({ headers: req.headers.delete('X-Silent') })
     : req;
 
+  if (shouldTrackWakeup) {
+    serverWakeup.trackRequestStart();
+  }
+
   return next(outgoingReq).pipe(
+    finalize(() => {
+      if (shouldTrackWakeup) {
+        serverWakeup.trackRequestEnd();
+      }
+    }),
     // Reintento automático transparente (auto-healing) solo en lecturas idempotentes (GET/HEAD/OPTIONS):
     // evita duplicar mutaciones POST/PATCH/DELETE ante cortes de antena o arranque en frío (502/503/504).
     retry({
