@@ -15,7 +15,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { UserService, UserPublications } from '../../core/services/user.service';
 import { ColoniaService } from '../../core/services/colonia.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { validateDisplayName } from '../../core/utils/content-moderation.util';
+import {
+  validateDisplayName,
+  validatePhoneNumber,
+} from '../../core/utils/content-moderation.util';
 import { ImageUploadService } from '../../core/services/image-upload.service';
 import { PetService } from '../../core/services/pet.service';
 import { LostPetService } from '../../core/services/lost-pet.service';
@@ -230,10 +233,23 @@ export class ProfileComponent implements OnInit, OnDestroy {
     return (this.editForm.phone || '').replace(/\D/g, '').length;
   }
 
-  isPhoneInvalid(): boolean {
+  fullNameModerationError(): string | null {
+    if (!this.editForm.fullName.trim()) return null;
+    const check = validateDisplayName(this.editForm.fullName, {
+      allowAdminLabel: this.authService.isAdmin(),
+    });
+    return check.valid ? null : check.reason || 'Nombre no permitido.';
+  }
+
+  phoneValidationError(): string | null {
     const raw = (this.editForm.phone || '').trim();
-    if (!raw) return false;
-    return this.editPhoneDigitsCount() < 10;
+    if (!raw) return null;
+    const check = validatePhoneNumber(raw, { required: false });
+    return check.valid ? null : check.reason || 'Teléfono inválido.';
+  }
+
+  isPhoneInvalid(): boolean {
+    return Boolean(this.phoneValidationError());
   }
 
   saveProfile(): void {

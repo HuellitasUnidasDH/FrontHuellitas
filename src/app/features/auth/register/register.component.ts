@@ -1,10 +1,14 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { validateDisplayName } from '../../../core/utils/content-moderation.util';
+import {
+  validateDisplayName,
+  validateEmailModeration,
+  validatePhoneNumber,
+} from '../../../core/utils/content-moderation.util';
 import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-modal/privacy-modal.component';
 
 @Component({
@@ -37,7 +41,7 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Nombre Completo *
               </label>
-              @if (fullNameField?.valid && fullNameField?.touched) {
+              @if (fullNameField?.valid && (fullNameField?.dirty || fullNameField?.touched)) {
                 <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   ✓ Válido
                 </span>
@@ -51,16 +55,18 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
                 placeholder="Ej. Ana Lucía Morales"
                 class="w-full px-4 py-2.5 rounded-xl liquid-glass-input text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none transition-all"
                 [ngClass]="{
-                  '!border-rose-500 !ring-2 !ring-rose-500/20': fullNameField?.invalid && fullNameField?.touched,
-                  '!border-emerald-500': fullNameField?.valid && fullNameField?.touched
+                  '!border-rose-500 !ring-2 !ring-rose-500/20': showFullNameError,
+                  '!border-emerald-500': fullNameField?.valid && (fullNameField?.dirty || fullNameField?.touched)
                 }"
               />
             </div>
 
-            @if (fullNameField?.invalid && fullNameField?.touched) {
+            @if (showFullNameError) {
               <p class="mt-1.5 text-xs text-rose-500 dark:text-rose-400 font-medium">
                 @if (fullNameField?.hasError('required')) {
                   El nombre completo es obligatorio (mínimo 3 caracteres).
+                } @else if (fullNameField?.hasError('inappropriateName')) {
+                  {{ fullNameField?.getError('inappropriateName') }}
                 } @else {
                   Te faltan {{ 3 - (fullNameField?.value || '').trim().length }} caracteres para el mínimo de 3.
                 }
@@ -74,7 +80,7 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Correo Electrónico *
               </label>
-              @if (emailField?.valid && emailField?.touched) {
+              @if (emailField?.valid && (emailField?.dirty || emailField?.touched)) {
                 <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   ✓ Formato correcto
                 </span>
@@ -88,16 +94,18 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
                 placeholder="ana@ejemplo.com"
                 class="w-full px-4 py-2.5 rounded-xl liquid-glass-input text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none transition-all"
                 [ngClass]="{
-                  '!border-rose-500 !ring-2 !ring-rose-500/20': emailField?.invalid && emailField?.touched,
-                  '!border-emerald-500': emailField?.valid && emailField?.touched
+                  '!border-rose-500 !ring-2 !ring-rose-500/20': showEmailError,
+                  '!border-emerald-500': emailField?.valid && (emailField?.dirty || emailField?.touched)
                 }"
               />
             </div>
 
-            @if (emailField?.invalid && emailField?.touched) {
+            @if (showEmailError) {
               <p class="mt-1.5 text-xs text-rose-500 dark:text-rose-400 font-medium">
                 @if (emailField?.hasError('required')) {
                   El correo electrónico es obligatorio.
+                } @else if (emailField?.hasError('inappropriateEmail')) {
+                  {{ emailField?.getError('inappropriateEmail') }}
                 } @else {
                   Ingresa un correo electrónico válido (ejemplo&#64;dominio.com).
                 }
@@ -114,8 +122,9 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
               <span
                 class="text-[11px] font-mono font-semibold"
                 [ngClass]="{
-                  'text-emerald-600 dark:text-emerald-400': phoneLength() === 10,
-                  'text-slate-500 dark:text-slate-400': phoneLength() < 10
+                  'text-emerald-600 dark:text-emerald-400': phoneLength() === 10 && phoneField?.valid,
+                  'text-rose-500 dark:text-rose-400': showPhoneError,
+                  'text-slate-500 dark:text-slate-400': phoneLength() < 10 && !showPhoneError
                 }"
               >
                 {{ phoneLength() }}/10 dígitos
@@ -129,19 +138,21 @@ import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-
                 maxlength="10"
                 inputmode="numeric"
                 (input)="onPhoneInput($event)"
-                placeholder="5512345678"
+                placeholder="4181234567"
                 class="w-full px-4 py-2.5 rounded-xl liquid-glass-input font-mono text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none transition-all"
                 [ngClass]="{
-                  '!border-rose-500 !ring-2 !ring-rose-500/20': phoneField?.invalid && phoneField?.touched,
-                  '!border-emerald-500': phoneField?.valid && phoneField?.touched
+                  '!border-rose-500 !ring-2 !ring-rose-500/20': showPhoneError,
+                  '!border-emerald-500': phoneField?.valid && (phoneField?.dirty || phoneField?.touched)
                 }"
               />
             </div>
 
-            @if (phoneField?.invalid && phoneField?.touched) {
+            @if (showPhoneError) {
               <p class="mt-1.5 text-xs text-rose-500 dark:text-rose-400 font-medium">
                 @if (phoneLength() === 0) {
                   El teléfono celular de 10 dígitos es obligatorio.
+                } @else if (phoneField?.hasError('invalidPhonePattern')) {
+                  {{ phoneField?.getError('invalidPhonePattern') }}
                 } @else {
                   Faltan {{ 10 - phoneLength() }} dígitos para completar los 10 números requeridos.
                 }
@@ -419,10 +430,60 @@ export class RegisterComponent {
 
   private notification = inject(NotificationService);
 
+  private displayNameModerationValidator: ValidatorFn = (
+    control: AbstractControl,
+  ): ValidationErrors | null => {
+    const val = (control.value || '').toString().trim();
+    if (val.length < 3) return null;
+    const res = validateDisplayName(val);
+    return res.valid
+      ? null
+      : { inappropriateName: res.reason || 'Nombre no permitido.' };
+  };
+
+  private emailModerationValidator: ValidatorFn = (
+    control: AbstractControl,
+  ): ValidationErrors | null => {
+    const val = (control.value || '').toString().trim();
+    if (!val.includes('@')) return null;
+    const res = validateEmailModeration(val);
+    return res.valid
+      ? null
+      : { inappropriateEmail: res.reason || 'Correo no permitido.' };
+  };
+
+  private phoneNumberValidator: ValidatorFn = (
+    control: AbstractControl,
+  ): ValidationErrors | null => {
+    const val = (control.value || '').toString().replace(/\D/g, '');
+    if (val.length !== 10) return null;
+    const res = validatePhoneNumber(val, { required: true });
+    return res.valid
+      ? null
+      : { invalidPhonePattern: res.reason || 'Número telefónico inválido.' };
+  };
+
   registerForm = this.fb.group({
-    fullName: ['', [Validators.required, Validators.minLength(3)]],
-    email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
+    fullName: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        this.displayNameModerationValidator,
+      ],
+    ],
+    email: [
+      '',
+      [Validators.required, Validators.email, this.emailModerationValidator],
+    ],
+    phone: [
+      '',
+      [
+        Validators.required,
+        Validators.pattern(/^[0-9]{10}$/),
+        this.phoneNumberValidator,
+      ],
+    ],
     password: [
       '',
       [
@@ -438,12 +499,34 @@ export class RegisterComponent {
     return this.registerForm.get('fullName');
   }
 
+  get showFullNameError(): boolean {
+    const field = this.fullNameField;
+    return Boolean(
+      field?.invalid && (field?.touched || field?.hasError('inappropriateName')),
+    );
+  }
+
   get emailField() {
     return this.registerForm.get('email');
   }
 
+  get showEmailError(): boolean {
+    const field = this.emailField;
+    return Boolean(
+      field?.invalid && (field?.touched || field?.hasError('inappropriateEmail')),
+    );
+  }
+
   get phoneField() {
     return this.registerForm.get('phone');
+  }
+
+  get showPhoneError(): boolean {
+    const field = this.phoneField;
+    return Boolean(
+      field?.invalid &&
+        (field?.touched || field?.hasError('invalidPhonePattern')),
+    );
   }
 
   get passwordField() {
@@ -486,6 +569,19 @@ export class RegisterComponent {
   onSubmit(): void {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
+      if (this.fullNameField?.hasError('inappropriateName')) {
+        this.notification.warning(
+          'Nombre no permitido',
+          this.fullNameField.getError('inappropriateName') ||
+            'Por favor usa un nombre apropiado para registrarte.',
+        );
+      } else if (this.emailField?.hasError('inappropriateEmail')) {
+        this.notification.warning(
+          'Correo no permitido',
+          this.emailField.getError('inappropriateEmail') ||
+            'Por favor usa un correo electrónico apropiado.',
+        );
+      }
       return;
     }
 
@@ -495,6 +591,15 @@ export class RegisterComponent {
       this.notification.warning(
         'Nombre no permitido',
         nameCheck.reason || 'Por favor usa un nombre apropiado para registrarte.',
+      );
+      return;
+    }
+
+    const emailCheck = validateEmailModeration(formVal.email);
+    if (!emailCheck.valid) {
+      this.notification.warning(
+        'Correo no permitido',
+        emailCheck.reason || 'Por favor usa un correo electrónico apropiado.',
       );
       return;
     }
