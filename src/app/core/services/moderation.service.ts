@@ -6,12 +6,18 @@ import { ApiResponse } from '../models/api-response.model';
 import { User } from '../models/user.model';
 import { PurgeUserContentSummary } from './user.service';
 
-export type ReportTargetType = 'PET_POST' | 'USER_ACCOUNT' | 'LOST_REPORT';
+export type ReportTargetType =
+  | 'PET_POST'
+  | 'USER_ACCOUNT'
+  | 'LOST_REPORT'
+  | 'REPORT_COMMENT'
+  | 'PET_COMMENT';
 export type ContentReportReason =
   | 'INTENTO_DE_COBRO'
   | 'MALTRATO_ANIMAL'
   | 'DATOS_FALSOS'
   | 'SPAM'
+  | 'LENGUAJE_OFENSIVO'
   | 'OTRO';
 export type ContentReportStatus = 'PENDIENTE' | 'EN_REVISION' | 'SANCIONADO' | 'DESESTIMADO';
 export type ModerationAction =
@@ -106,4 +112,23 @@ export class ModerationService {
       .patch<ApiResponse<ContentReport>>(`${this.URL}/reports/${id}/resolve`, payload)
       .pipe(map((r) => r.data));
   }
+
+  quickSanction(payload: {
+    targetType: ReportTargetType;
+    targetId: string;
+    action: ModerationAction;
+    reason?: ContentReportReason;
+    adminNotes?: string;
+  }): Observable<QuickSanctionResponse> {
+    return this.http
+      .post<ApiResponse<QuickSanctionResponse>>(`${this.URL}/quick-sanction`, payload)
+      .pipe(map((r) => r.data));
+  }
+}
+
+export interface QuickSanctionResponse {
+  report: ContentReport;
+  targetAuthorId: string | null;
+  cascadedReportsCount: number;
+  purgeSummary?: PurgeUserContentSummary;
 }

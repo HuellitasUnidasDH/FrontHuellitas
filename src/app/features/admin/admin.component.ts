@@ -120,6 +120,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   isLoadingReports = signal(false);
   moderationSearch = signal('');
   selectedModerationStatus = signal('');
+  selectedModerationTarget = signal<'' | 'POSTS' | 'COMMENTS' | 'USERS'>('');
   resolvingReport = signal<ContentReport | null>(null);
   isSavingReport = signal(false);
   reportResolutionForm: { action: ModerationAction; adminNotes: string } = {
@@ -157,6 +158,17 @@ export class AdminComponent implements OnInit, OnDestroy {
   pendingReportsCount = computed(
     () => this.reports().filter((r) => r.status === 'PENDIENTE').length,
   );
+  reviewingReportsCount = computed(
+    () => this.reports().filter((r) => r.status === 'EN_REVISION').length,
+  );
+  sanctionedReportsCount = computed(
+    () => this.reports().filter((r) => r.status === 'SANCIONADO').length,
+  );
+  suspendedUsersCount = computed(() => {
+    const statsVal = this.stats()?.users?.suspended;
+    if (typeof statsVal === 'number') return statsVal;
+    return this.users().filter((u) => !u.isActive || u.isBanned).length;
+  });
 
   roleCompositionBars = computed(() => {
     const byRole = this.stats()?.users?.byRole;
@@ -242,10 +254,22 @@ export class AdminComponent implements OnInit, OnDestroy {
   filteredReports = computed(() => {
     let result = this.reports();
     const status = this.selectedModerationStatus();
+    const targetGroup = this.selectedModerationTarget();
     const query = normalizeSearchText(this.moderationSearch());
 
     if (status) {
       result = result.filter((r) => r.status === status);
+    }
+    if (targetGroup === 'POSTS') {
+      result = result.filter(
+        (r) => r.targetType === 'LOST_REPORT' || r.targetType === 'PET_POST',
+      );
+    } else if (targetGroup === 'COMMENTS') {
+      result = result.filter(
+        (r) => r.targetType === 'REPORT_COMMENT' || r.targetType === 'PET_COMMENT',
+      );
+    } else if (targetGroup === 'USERS') {
+      result = result.filter((r) => r.targetType === 'USER_ACCOUNT');
     }
     if (query) {
       result = result.filter(
@@ -254,13 +278,27 @@ export class AdminComponent implements OnInit, OnDestroy {
           normalizeSearchText(r.reason).includes(query) ||
           normalizeSearchText(r.targetId).includes(query) ||
           normalizeSearchText(r.targetSummary?.title).includes(query) ||
+          normalizeSearchText(r.targetSummary?.previewText).includes(query) ||
           normalizeSearchText(r.targetSummary?.author?.fullName).includes(query) ||
           normalizeSearchText(r.targetSummary?.author?.email).includes(query) ||
           normalizeSearchText(r.reporterUser?.fullName).includes(query) ||
           normalizeSearchText(r.reporterUser?.email).includes(query),
       );
     }
-    return result;
+
+    const severityRank = (r: ContentReport): number => {
+      if (r.status === 'PENDIENTE' || r.status === 'EN_REVISION') {
+        if (r.reason === 'MALTRATO_ANIMAL') return 0;
+        if (r.reason === 'LENGUAJE_OFENSIVO' || r.reason === 'INTENTO_DE_COBRO') return 1;
+        return 2;
+      }
+      return 3;
+    };
+    return [...result].sort((a, b) => {
+      const rankDiff = severityRank(a) - severityRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
   });
 
   filteredLostReports = computed(() => {
@@ -533,6 +571,17 @@ export class AdminComponent implements OnInit, OnDestroy {
 
   selectModerationNotePreset(preset: string): void {
     this.reportResolutionForm.adminNotes = preset;
+  }
+
+  getRecommendedEscalationHint(report: ContentReport): string {
+    const prior = report.targetSummary?.author?.priorSanctionsCount || 0;
+    if (report.reason === 'MALTRATO_ANIMAL' || prior >= 2) {
+      return `Historial crítico (${prior} sanción(es) previas o maltrato): se recomienda Nivel 3–4 (Suspensión y purga en cascada).`;
+    }
+    if (report.reason === 'LENGUAJE_OFENSIVO' || prior === 1) {
+      return `Infracción de convivencia (${prior} sanción(es) previas): se recomienda Nivel 2 (Retirar contenido) o Nivel 3–4 si es reincidencia grave.`;
+    }
+    return 'Sin sanciones previas registradas: se recomienda evaluar entre Nivel 1 (Advertencia formal) o Nivel 2 (Retirar contenido).';
   }
 
   calcPercentage(value: number, total: number): number {

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +17,11 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { getStageMeta } from '../../adoptions/shared/adoption-helpers.util';
 import { AdoptionRequestFormComponent } from '../../adoptions/shared/adoption-request-form.component';
 import { ReportContentModalComponent } from '../../../shared/components/report-content-modal/report-content-modal.component';
+import {
+  QuickSanctionEvent,
+  QuickSanctionModalComponent,
+} from '../../../shared/components/quick-sanction-modal/quick-sanction-modal.component';
+import { ContentReportReason, ReportTargetType } from '../../../core/services/moderation.service';
 import {
   PosterQrModalComponent,
   PosterQrPayload,
@@ -44,6 +49,7 @@ import {
     FormsModule,
     AdoptionRequestFormComponent,
     ReportContentModalComponent,
+    QuickSanctionModalComponent,
     PosterQrModalComponent,
   ],
   templateUrl: './pet-public-detail.component.html',
@@ -76,8 +82,30 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
   existingApplication = signal<AdoptionRequest | null>(null);
   getStageMeta = getStageMeta;
 
-  // Report modal
+  // Report & inline comment moderation modals
   showReportModal = signal<boolean>(false);
+  openCommentMenuId = signal<string | null>(null);
+  private commentLongPressTimer: ReturnType<typeof setTimeout> | null = null;
+  private commentPointerStart: { x: number; y: number } | null = null;
+  commentReportTarget = signal<{
+    targetType: ReportTargetType;
+    targetId: string;
+    title: string;
+    subtitle: string;
+    defaultReason?: ContentReportReason | null;
+  } | null>(null);
+  quickSanctionTarget = signal<{
+    targetType: ReportTargetType;
+    targetId: string;
+    authorId?: string;
+    authorName: string;
+    contentPreview: string;
+  } | null>(null);
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.openCommentMenuId()) this.openCommentMenuId.set(null);
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -166,6 +194,131 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
     if (user.role === UserRole.ADMIN) return true;
     const authorId = comment.authorId || comment.author?.id;
     return Boolean(authorId && authorId === user.id);
+  }
+
+  isAdminUser(): boolean {
+    return this.authService.currentUser()?.role === UserRole.ADMIN;
+  }
+
+  isOwnComment(comment: PublicationComment): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    return (comment.authorId || comment.author?.id) === user.id;
+  }
+
+  canInteractWithComment(comment: PublicationComment): boolean {
+    return Boolean(this.authService.isAuthenticated() && comment?.id);
+  }
+
+  canReportComment(comment: PublicationComment): boolean {
+    return (
+      this.canInteractWithComment(comment) &&
+      !this.isAdminUser() &&
+      !this.isOwnComment(comment)
+    );
+  }
+
+  canSanctionCommentAuthor(comment: PublicationComment): boolean {
+    return (
+      this.canInteractWithComment(comment) &&
+      this.isAdminUser() &&
+      !this.isOwnComment(comment) &&
+      comment.author?.role !== UserRole.ADMIN
+    );
+  }
+
+  toggleCommentMenu(commentId: string, event?: Event): void {
+    event?.stopPropagation();
+    this.openCommentMenuId.update((curr) => (curr === commentId ? null : commentId));
+  }
+
+  onCommentPointerDown(comment: PublicationComment, event: PointerEvent): void {
+    if (!this.canInteractWithComment(comment) || event.button === 2) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea')) return;
+
+    this.clearCommentLongPress();
+    this.commentPointerStart = { x: event.clientX, y: event.clientY };
+    this.commentLongPressTimer = setTimeout(() => {
+      this.openCommentMenuId.set(comment.id);
+      this.commentLongPressTimer = null;
+    }, 450);
+  }
+
+  onCommentPointerMove(event: PointerEvent): void {
+    if (!this.commentPointerStart || !this.commentLongPressTimer) return;
+    if (
+      Math.abs(event.clientX - this.commentPointerStart.x) > 10 ||
+      Math.abs(event.clientY - this.commentPointerStart.y) > 10
+    ) {
+      this.clearCommentLongPress();
+    }
+  }
+
+  onCommentPointerUpOrLeave(): void {
+    this.clearCommentLongPress();
+  }
+
+  onCommentContextMenu(comment: PublicationComment, event: MouseEvent): void {
+    if (!this.canInteractWithComment(comment)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.openCommentMenuId.set(comment.id);
+  }
+
+  private clearCommentLongPress(): void {
+    if (this.commentLongPressTimer) {
+      clearTimeout(this.commentLongPressTimer);
+      this.commentLongPressTimer = null;
+    }
+    this.commentPointerStart = null;
+  }
+
+  openCommentReportModal(comment: PublicationComment): void {
+    this.openCommentMenuId.set(null);
+    if (!this.authService.isAuthenticated()) {
+      this.notify.warning('Inicia sesión para poder reportar un comentario.');
+      return;
+    }
+    this.commentReportTarget.set({
+      targetType: 'PET_COMMENT',
+      targetId: comment.id,
+      title: `Comentario de ${comment.author?.fullName || 'Usuario de Huellitas'}`,
+      subtitle: (comment.content || '').slice(0, 120),
+      defaultReason: 'LENGUAJE_OFENSIVO',
+    });
+  }
+
+  openCommentQuickSanction(comment: PublicationComment): void {
+    this.openCommentMenuId.set(null);
+    if (!this.canSanctionCommentAuthor(comment)) return;
+    this.quickSanctionTarget.set({
+      targetType: 'PET_COMMENT',
+      targetId: comment.id,
+      authorId: comment.authorId || comment.author?.id,
+      authorName: comment.author?.fullName || 'Usuario',
+      contentPreview: comment.content || '',
+    });
+  }
+
+  onQuickSanctionCompleted(event: QuickSanctionEvent): void {
+    const target = this.quickSanctionTarget();
+    this.quickSanctionTarget.set(null);
+    if (!target) return;
+
+    const suspendCascade =
+      event.action === 'SUSPEND_USER' || event.action === 'DELETE_AND_SUSPEND';
+    const bannedId = event.authorId || target.authorId;
+
+    if (suspendCascade && bannedId) {
+      this.comments.update((curr) =>
+        curr.filter(
+          (c) => (c.authorId || c.author?.id) !== bannedId && c.id !== event.targetId,
+        ),
+      );
+    } else if (event.action === 'DELETE_CONTENT') {
+      this.comments.update((curr) => curr.filter((c) => c.id !== event.targetId));
+    }
   }
 
   async deleteComment(comment: PublicationComment): Promise<void> {

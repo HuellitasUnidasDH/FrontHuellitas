@@ -912,56 +912,104 @@
       <!-- ========================================================= -->
       @if (activeTab() === 'moderation') {
         <div class="space-y-6 animate-fade-in">
-          <div class="liquid-glass p-4 rounded-2xl flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between shadow-md">
-            <div class="relative flex-1">
-              <input
-                type="text"
-                [ngModel]="moderationSearch()"
-                (ngModelChange)="moderationSearch.set($event)"
-                placeholder="Buscar denuncia por motivo, descripción, denunciante o ID..."
-                class="w-full pl-10 pr-9 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
-              />
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              @if (moderationSearch()) {
+          <!-- Trust & Safety Summary KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="liquid-glass-card p-4 rounded-2xl border border-amber-500/25">
+              <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Pendientes</span>
+              <p class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ pendingReportsCount() }}</p>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Por atender (prioridad alta primero)</span>
+            </div>
+            <div class="liquid-glass-card p-4 rounded-2xl border border-sky-500/25">
+              <span class="text-[10px] font-black uppercase tracking-wider text-sky-600 dark:text-sky-400">En investigación</span>
+              <p class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ reviewingReportsCount() }}</p>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">En revisión de pruebas</span>
+            </div>
+            <div class="liquid-glass-card p-4 rounded-2xl border border-orange-500/25">
+              <span class="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">Sanciones aplicadas</span>
+              <p class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ sanctionedReportsCount() }}</p>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Historial acumulado (strikes)</span>
+            </div>
+            <div class="liquid-glass-card p-4 rounded-2xl border border-rose-500/25">
+              <span class="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Cuentas suspendidas</span>
+              <p class="text-2xl font-black text-slate-900 dark:text-white mt-1">{{ suspendedUsersCount() }}</p>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Con sesiones revocadas</span>
+            </div>
+          </div>
+
+          <div class="liquid-glass p-4 rounded-2xl space-y-3 shadow-md">
+            <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+              <div class="relative flex-1">
+                <input
+                  type="text"
+                  [ngModel]="moderationSearch()"
+                  (ngModelChange)="moderationSearch.set($event)"
+                  placeholder="Buscar denuncia por motivo, comentario, denunciante, autor o ID..."
+                  class="w-full pl-10 pr-9 py-2 rounded-xl liquid-glass-input text-slate-900 dark:text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-emerald-500"
+                />
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                @if (moderationSearch()) {
+                  <button
+                    type="button"
+                    (click)="moderationSearch.set('')"
+                    class="absolute right-2.5 top-1.5 w-6 h-6 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs flex items-center justify-center cursor-pointer"
+                    title="Limpiar búsqueda"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  </button>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                @for (st of [
+                  { value: '', label: 'Todos' },
+                  { value: 'PENDIENTE', label: 'Pendientes' },
+                  { value: 'EN_REVISION', label: 'En Revisión' },
+                  { value: 'SANCIONADO', label: 'Sancionados' },
+                  { value: 'DESESTIMADO', label: 'Desestimados' }
+                ]; track st.value) {
+                  <button
+                    type="button"
+                    (click)="selectedModerationStatus.set(st.value)"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border"
+                    [ngClass]="selectedModerationStatus() === st.value
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-sm'
+                      : 'bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/40'"
+                  >
+                    {{ st.label }}
+                  </button>
+                }
+
                 <button
                   type="button"
-                  (click)="moderationSearch.set('')"
-                  class="absolute right-2.5 top-1.5 w-6 h-6 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs flex items-center justify-center cursor-pointer"
-                  title="Limpiar búsqueda"
+                  (click)="loadModerationReports()"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  <svg class="w-3.5 h-3.5" [class.animate-spin]="isLoadingReports()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  <span>Actualizar</span>
                 </button>
-              }
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              @for (st of [
-                { value: '', label: 'Todos' },
-                { value: 'PENDIENTE', label: 'Pendientes' },
-                { value: 'EN_REVISION', label: 'En Revisión' },
-                { value: 'SANCIONADO', label: 'Sancionados' },
-                { value: 'DESESTIMADO', label: 'Desestimados' }
-              ]; track st.value) {
+            <!-- Target Type Filter Pills -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-800/70">
+              <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Tipo:</span>
+              @for (tp of [
+                { value: '', label: 'Todo' },
+                { value: 'POSTS', label: 'Publicaciones' },
+                { value: 'COMMENTS', label: 'Comentarios' },
+                { value: 'USERS', label: 'Cuentas' }
+              ]; track tp.value) {
                 <button
                   type="button"
-                  (click)="selectedModerationStatus.set(st.value)"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border"
-                  [ngClass]="selectedModerationStatus() === st.value
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-sm'
-                    : 'bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/40'"
+                  (click)="selectedModerationTarget.set($any(tp.value))"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer border"
+                  [ngClass]="selectedModerationTarget() === tp.value
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 border-slate-900 dark:border-white'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'"
                 >
-                  {{ st.label }}
+                  {{ tp.label }}
                 </button>
               }
-
-              <button
-                type="button"
-                (click)="loadModerationReports()"
-                class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                <svg class="w-3.5 h-3.5" [class.animate-spin]="isLoadingReports()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                <span>Actualizar</span>
-              </button>
             </div>
           </div>
 
@@ -1416,8 +1464,12 @@
               </div>
             }
 
+            <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
+              <strong>Recomendación por historial (Strikes):</strong> {{ getRecommendedEscalationHint(activeReport) }}
+            </div>
+
             <div class="space-y-2 text-xs">
-              <label class="font-bold text-slate-700 dark:text-slate-300 block">Medida de Moderación a Ejecutar *</label>
+              <label class="font-bold text-slate-700 dark:text-slate-300 block">Escalera de Sanciones — Medida a Ejecutar *</label>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 @for (opt of availableModerationActions(activeReport); track opt.value) {
                   @let disabled = isModerationActionDisabled(activeReport, opt.value);
@@ -1432,11 +1484,12 @@
                   >
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-black text-slate-900 dark:text-white">{{ opt.label }}</span>
-                      @if (opt.destructive) {
-                        <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                          Acción Directa
-                        </span>
-                      }
+                      <span
+                        class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded shrink-0"
+                        [ngClass]="opt.destructive ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                      >
+                        {{ opt.tierLabel }}
+                      </span>
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                       {{ disabled ? 'No disponible para cuentas administrativas.' : opt.description }}

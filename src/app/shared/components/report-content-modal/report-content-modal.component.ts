@@ -190,6 +190,7 @@ export class ReportContentModalComponent implements OnInit, OnDestroy {
   targetId = input.required<string>();
   targetTitle = input.required<string>();
   targetSubtitle = input<string>('');
+  defaultReason = input<ContentReportReason | null>(null);
 
   closed = output<void>();
   submitted = output<void>();
@@ -202,6 +203,11 @@ export class ReportContentModalComponent implements OnInit, OnDestroy {
   apiError = signal<string>('');
 
   readonly reasonOptions: ReasonOption[] = [
+    {
+      value: 'LENGUAJE_OFENSIVO',
+      label: 'Lenguaje ofensivo, insultos o acoso',
+      hint: 'Groserías, agresiones verbales, amenazas o faltas de respeto.',
+    },
     {
       value: 'INTENTO_DE_COBRO',
       label: 'Intento de cobro o venta',
@@ -225,12 +231,22 @@ export class ReportContentModalComponent implements OnInit, OnDestroy {
     {
       value: 'OTRO',
       label: 'Otro incumplimiento a las normas',
-      hint: 'Contenido ofensivo, fraude o situación irregular.',
+      hint: 'Contenido inapropiado, fraude o situación irregular.',
     },
   ];
 
   ngOnInit(): void {
     this.apiError.set('');
+    const preset = this.defaultReason();
+    if (preset) {
+      this.selectedReason.set(preset);
+    } else if (
+      this.targetType() === 'REPORT_COMMENT' ||
+      this.targetType() === 'PET_COMMENT' ||
+      this.targetType() === 'USER_ACCOUNT'
+    ) {
+      this.selectedReason.set('LENGUAJE_OFENSIVO');
+    }
     this.scrollLock.lock(this.lockKey);
   }
 

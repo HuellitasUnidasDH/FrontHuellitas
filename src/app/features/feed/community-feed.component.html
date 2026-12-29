@@ -979,9 +979,18 @@
 
                   <!-- Comments List -->
                   @if (post.comments && post.comments.length > 0) {
-                    <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                       @for (comment of post.comments; track comment.id) {
-                        <div class="flex items-start gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 text-xs">
+                        <div
+                          (pointerdown)="onCommentPointerDown(comment, $event)"
+                          (pointermove)="onCommentPointerMove($event)"
+                          (pointerup)="onCommentPointerUpOrLeave()"
+                          (pointerleave)="onCommentPointerUpOrLeave()"
+                          (pointercancel)="onCommentPointerUpOrLeave()"
+                          (contextmenu)="onCommentContextMenu(comment, $event)"
+                          class="relative flex items-start gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 text-xs select-none sm:select-auto transition-colors"
+                          [ngClass]="openCommentMenuId() === comment.id ? 'ring-1 ring-amber-500/40 border-amber-500/30' : ''"
+                        >
                           <div class="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800">
                             @if (comment.author?.profilePhotoUrl) {
                               <img [src]="comment.author?.profilePhotoUrl" [alt]="comment.author?.fullName" class="w-full h-full object-cover" />
@@ -996,21 +1005,22 @@
                               <span class="font-bold text-slate-900 dark:text-white text-[10px] truncate">
                                 {{ comment.author?.fullName || 'Vecino solidario' }}
                               </span>
-                              <div class="flex items-center gap-1.5 flex-shrink-0">
+                              <div class="flex items-center gap-1 flex-shrink-0">
                                 <span class="text-[9px] text-slate-400 font-medium">
                                   {{ formatExactDateTime(comment.createdAt) }}
                                 </span>
-                                @if (canDeleteComment(comment)) {
+                                @if (canInteractWithComment(comment)) {
                                   <button
                                     type="button"
-                                    (click)="deleteComment(post, comment)"
-                                    class="p-1 rounded-md text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer flex items-center justify-center"
-                                    title="Eliminar comentario"
+                                    (click)="toggleCommentMenu(comment.id, $event)"
+                                    class="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center justify-center"
+                                    title="Opciones del comentario"
+                                    aria-label="Opciones del comentario"
                                   >
-                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                      <path d="M3 6h18" />
-                                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                      <circle cx="5" cy="12" r="2" />
+                                      <circle cx="12" cy="12" r="2" />
+                                      <circle cx="19" cy="12" r="2" />
                                     </svg>
                                   </button>
                                 }
@@ -1019,6 +1029,52 @@
                             <p class="text-slate-700 dark:text-slate-300 mt-0.5 leading-relaxed break-words text-[10px]">
                               {{ comment.content }}
                             </p>
+
+                            @if (openCommentMenuId() === comment.id) {
+                              <div
+                                (click)="$event.stopPropagation()"
+                                class="mt-1.5 flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200/80 dark:border-slate-800 animate-fadeIn"
+                              >
+                                @if (canDeleteComment(comment)) {
+                                  <button
+                                    type="button"
+                                    (click)="openCommentMenuId.set(null); deleteComment(post, comment)"
+                                    class="px-2 py-1 rounded-lg bg-rose-500/12 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  >
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                      <path d="M3 6h18" />
+                                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                    </svg>
+                                    <span>Eliminar</span>
+                                  </button>
+                                }
+                                @if (canSanctionCommentAuthor(comment)) {
+                                  <button
+                                    type="button"
+                                    (click)="openCommentQuickSanction(post, comment)"
+                                    class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  >
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                                    </svg>
+                                    <span>Sancionar usuario</span>
+                                  </button>
+                                }
+                                @if (canReportComment(comment)) {
+                                  <button
+                                    type="button"
+                                    (click)="openCommentReportModal(post, comment)"
+                                    class="px-2 py-1 rounded-lg bg-rose-500/12 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  >
+                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                                      <line x1="4" y1="22" x2="4" y2="15" />
+                                    </svg>
+                                    <span>Reportar comentario</span>
+                                  </button>
+                                }
+                              </div>
+                            }
                           </div>
                         </div>
                       }
@@ -1094,7 +1150,22 @@
             [targetId]="reportTarget.targetId"
             [targetTitle]="reportTarget.title"
             [targetSubtitle]="reportTarget.subtitle"
+            [defaultReason]="reportTarget.defaultReason ?? null"
             (closed)="closeReportModal()"
+          />
+        }
+      }
+
+      @defer (when quickSanctionTarget()) {
+        @if (quickSanctionTarget(); as sanctionTarget) {
+          <app-quick-sanction-modal
+            [targetType]="sanctionTarget.targetType"
+            [targetId]="sanctionTarget.targetId"
+            [authorId]="sanctionTarget.authorId"
+            [authorName]="sanctionTarget.authorName"
+            [contentPreview]="sanctionTarget.contentPreview"
+            (sanctioned)="onQuickSanctionCompleted($event)"
+            (closed)="quickSanctionTarget.set(null)"
           />
         }
       }

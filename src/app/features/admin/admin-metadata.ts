@@ -110,11 +110,13 @@ export const REPORT_REASON_LABELS: Record<ContentReportReason, string> = {
   MALTRATO_ANIMAL: 'Maltrato animal',
   DATOS_FALSOS: 'Datos falsos o engañosos',
   SPAM: 'Spam o contenido repetitivo',
+  LENGUAJE_OFENSIVO: 'Lenguaje ofensivo o acoso',
   OTRO: 'Otro motivo',
 };
 
 export interface ModerationActionMeta {
   value: ModerationAction;
+  tierLabel: string;
   label: string;
   shortLabel: string;
   description: string;
@@ -126,6 +128,7 @@ export interface ModerationActionMeta {
 export const MODERATION_ACTION_OPTIONS: ModerationActionMeta[] = [
   {
     value: 'DISMISS',
+    tierLabel: 'Nivel 0',
     label: 'Desestimar denuncia',
     shortLabel: 'Desestimado',
     description: 'No se encontró infracción. Cierra la denuncia sin aplicar sanción.',
@@ -135,6 +138,7 @@ export const MODERATION_ACTION_OPTIONS: ModerationActionMeta[] = [
   },
   {
     value: 'MARK_REVIEWING',
+    tierLabel: 'Revisión',
     label: 'Dejar en investigación',
     shortLabel: 'En revisión',
     description: 'Mantiene la denuncia en seguimiento mientras se recaban pruebas.',
@@ -144,36 +148,40 @@ export const MODERATION_ACTION_OPTIONS: ModerationActionMeta[] = [
   },
   {
     value: 'WARN_AUTHOR',
+    tierLabel: 'Nivel 1',
     label: 'Emitir advertencia formal',
     shortLabel: 'Advertencia',
-    description: 'Envía una notificación formal al autor sin retirar la publicación.',
+    description: 'Notifica al autor y registra una falta en su historial sin retirar el contenido.',
     badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30',
     optionClass: 'border-amber-400/50 bg-amber-500/5',
     destructive: false,
   },
   {
     value: 'DELETE_CONTENT',
-    label: 'Retirar publicación',
+    tierLabel: 'Nivel 2',
+    label: 'Retirar contenido reportado',
     shortLabel: 'Contenido retirado',
-    description: 'Oculta la publicación de inmediato y cancela solicitudes abiertas.',
+    description: 'Elimina el comentario u oculta la publicación (cancela adopciones abiertas).',
     badgeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30',
     optionClass: 'border-orange-500/50 bg-orange-500/10',
     destructive: true,
   },
   {
     value: 'SUSPEND_USER',
+    tierLabel: 'Nivel 3',
     label: 'Suspender cuenta del usuario',
     shortLabel: 'Cuenta suspendida',
-    description: 'Inhabilita la cuenta del infractor y revoca sus sesiones activas.',
+    description: 'Inhabilita la cuenta, revoca sesiones activas y purga rastros públicos.',
     badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30',
     optionClass: 'border-rose-500/50 bg-rose-500/10',
     destructive: true,
   },
   {
     value: 'DELETE_AND_SUSPEND',
-    label: 'Retirar publicación y suspender cuenta',
-    shortLabel: 'Retiro + Suspensión',
-    description: 'Sanción máxima: retira el contenido infractor y bloquea la cuenta.',
+    tierLabel: 'Nivel 4 · Purga total',
+    label: 'Retirar contenido y suspender cuenta',
+    shortLabel: 'Retiro + Purga',
+    description: 'Sanción máxima: borra el contenido, bloquea la cuenta y ejecuta purga en cascada.',
     badgeClass: 'bg-rose-600/20 text-rose-700 dark:text-rose-300 border border-rose-500/40',
     optionClass: 'border-rose-600/60 bg-rose-500/15',
     destructive: true,
@@ -185,6 +193,8 @@ export const MODERATION_ACTION_META_MAP = new Map<ModerationAction, ModerationAc
 );
 
 export const QUICK_MODERATION_NOTES: string[] = [
+  'Lenguaje ofensivo, insultos o acoso que infringe las normas de convivencia.',
+  'Reincidencia grave: cuenta suspendida y contenido purgado en cascada.',
   'Intento de cobro o venta prohibido en adopciones gratuitas.',
   'Información falsa, inconsistente o engañosa.',
   'Contenido duplicado, spam o fuera de propósito comunitario.',
@@ -216,6 +226,8 @@ export const REPORT_STATUS_META: Record<
 export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   PET_POST: 'Mascota / Adopción',
   LOST_REPORT: 'Publicación del Muro',
+  REPORT_COMMENT: 'Comentario en Muro',
+  PET_COMMENT: 'Comentario en Adopción',
   USER_ACCOUNT: 'Cuenta de Usuario',
 };
 

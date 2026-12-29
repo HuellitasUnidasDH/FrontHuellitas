@@ -49,7 +49,11 @@ import { findProfanityMatch } from '../../core/utils/content-moderation.util';
 import { AdoptionRequestFormComponent } from '../adoptions/shared/adoption-request-form.component';
 import { getStageMeta } from '../adoptions/shared/adoption-helpers.util';
 import { ReportContentModalComponent } from '../../shared/components/report-content-modal/report-content-modal.component';
-import { ReportTargetType } from '../../core/services/moderation.service';
+import {
+  QuickSanctionEvent,
+  QuickSanctionModalComponent,
+} from '../../shared/components/quick-sanction-modal/quick-sanction-modal.component';
+import { ContentReportReason, ReportTargetType } from '../../core/services/moderation.service';
 import {
   PosterQrCategory,
   PosterQrModalComponent,
@@ -73,6 +77,7 @@ import { ReportDetailMapComponent } from '../../shared/components/report-detail-
     FormsModule,
     AdoptionRequestFormComponent,
     ReportContentModalComponent,
+    QuickSanctionModalComponent,
     PosterQrModalComponent,
     FeedLightboxModalComponent,
     FeedSightingModalComponent,
@@ -120,11 +125,23 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   lightboxPost = signal<FeedPost | null>(null);
   lightboxIndex = signal<number>(0);
   openCardMenuPostId = signal<string | null>(null);
+  openCommentMenuId = signal<string | null>(null);
+  private commentLongPressTimer: ReturnType<typeof setTimeout> | null = null;
+  private commentPointerStart: { x: number; y: number } | null = null;
   reportModalTarget = signal<{
     targetType: ReportTargetType;
     targetId: string;
     title: string;
     subtitle: string;
+    defaultReason?: ContentReportReason | null;
+  } | null>(null);
+  quickSanctionTarget = signal<{
+    post: FeedPost;
+    targetType: ReportTargetType;
+    targetId: string;
+    authorId?: string;
+    authorName: string;
+    contentPreview: string;
   } | null>(null);
   posterModalTarget = signal<PosterQrPayload | null>(null);
   expandedSightingsPostIds = signal<string[]>([]);
@@ -207,12 +224,14 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       const reportLostOpen = Boolean(this.isReportLostModalOpen());
       const lightboxOpen = Boolean(this.lightboxPost());
       const moderationOpen = Boolean(this.reportModalTarget());
+      const quickSanctionOpen = Boolean(this.quickSanctionTarget());
       const pushWallOpen = Boolean(
         this.pushService.shouldShowWallModal() &&
           !reportLostOpen &&
           !adoptionOpen &&
           !sightingOpen &&
-          !lightboxOpen,
+          !lightboxOpen &&
+          !quickSanctionOpen,
       );
       untracked(() => {
         this.scrollLock.setLocked('feed-adoption', adoptionOpen);
@@ -220,6 +239,7 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
         this.scrollLock.setLocked('feed-report', reportLostOpen);
         this.scrollLock.setLocked('feed-lightbox', lightboxOpen);
         this.scrollLock.setLocked('feed-moderation', moderationOpen);
+        this.scrollLock.setLocked('feed-quick-sanction', quickSanctionOpen);
         this.scrollLock.setLocked('feed-push-wall', pushWallOpen);
       });
     });
@@ -238,6 +258,7 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   @HostListener('document:click')
   onDocumentClick(): void {
     if (this.openCardMenuPostId()) this.openCardMenuPostId.set(null);
+    if (this.openCommentMenuId()) this.openCommentMenuId.set(null);
   }
 
   scrollToTop(): void {
@@ -1033,6 +1054,156 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
     if (!comment?.id || String(comment.id).startsWith('temp-')) return false;
     const user = this.authService.currentUser();
     return Boolean(user && (user.role === 'ADMIN' || (comment.authorId || comment.author?.id) === user.id));
+  }
+
+  isAdminUser(): boolean {
+    return this.authService.currentUser()?.role === 'ADMIN';
+  }
+
+  isOwnComment(comment: PublicationComment): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    return (comment.authorId || comment.author?.id) === user.id;
+  }
+
+  canInteractWithComment(comment: PublicationComment): boolean {
+    if (!this.authService.isAuthenticated()) return false;
+    if (!comment?.id || String(comment.id).startsWith('temp-')) return false;
+    return true;
+  }
+
+  canReportComment(comment: PublicationComment): boolean {
+    return (
+      this.canInteractWithComment(comment) &&
+      !this.isAdminUser() &&
+      !this.isOwnComment(comment)
+    );
+  }
+
+  canSanctionCommentAuthor(comment: PublicationComment): boolean {
+    return (
+      this.canInteractWithComment(comment) &&
+      this.isAdminUser() &&
+      !this.isOwnComment(comment) &&
+      comment.author?.role !== 'ADMIN'
+    );
+  }
+
+  toggleCommentMenu(commentId: string, event?: Event): void {
+    event?.stopPropagation();
+    this.openCommentMenuId.update((curr) => (curr === commentId ? null : commentId));
+  }
+
+  onCommentPointerDown(comment: PublicationComment, event: PointerEvent): void {
+    if (!this.canInteractWithComment(comment)) return;
+    if (event.button === 2) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea')) return;
+
+    this.clearCommentLongPress();
+    this.commentPointerStart = { x: event.clientX, y: event.clientY };
+    this.commentLongPressTimer = setTimeout(() => {
+      this.openCommentMenuId.set(comment.id);
+      this.commentLongPressTimer = null;
+    }, 450);
+  }
+
+  onCommentPointerMove(event: PointerEvent): void {
+    if (!this.commentPointerStart || !this.commentLongPressTimer) return;
+    const dx = Math.abs(event.clientX - this.commentPointerStart.x);
+    const dy = Math.abs(event.clientY - this.commentPointerStart.y);
+    if (dx > 10 || dy > 10) {
+      this.clearCommentLongPress();
+    }
+  }
+
+  onCommentPointerUpOrLeave(): void {
+    this.clearCommentLongPress();
+  }
+
+  onCommentContextMenu(comment: PublicationComment, event: MouseEvent): void {
+    if (!this.canInteractWithComment(comment)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.openCommentMenuId.set(comment.id);
+  }
+
+  private clearCommentLongPress(): void {
+    if (this.commentLongPressTimer) {
+      clearTimeout(this.commentLongPressTimer);
+      this.commentLongPressTimer = null;
+    }
+    this.commentPointerStart = null;
+  }
+
+  openCommentReportModal(post: FeedPost, comment: PublicationComment): void {
+    this.openCommentMenuId.set(null);
+    if (!this.authService.isAuthenticated()) {
+      this.notify.warning('Inicia sesión para poder reportar un comentario.');
+      return;
+    }
+    this.reportModalTarget.set({
+      targetType: post.kind === 'LOST_PET' ? 'REPORT_COMMENT' : 'PET_COMMENT',
+      targetId: comment.id,
+      title: `Comentario de ${comment.author?.fullName || 'Vecino solidario'}`,
+      subtitle: (comment.content || '').slice(0, 120),
+      defaultReason: 'LENGUAJE_OFENSIVO',
+    });
+  }
+
+  openCommentQuickSanction(post: FeedPost, comment: PublicationComment): void {
+    this.openCommentMenuId.set(null);
+    if (!this.canSanctionCommentAuthor(comment)) return;
+    this.quickSanctionTarget.set({
+      post,
+      targetType: post.kind === 'LOST_PET' ? 'REPORT_COMMENT' : 'PET_COMMENT',
+      targetId: comment.id,
+      authorId: comment.authorId || comment.author?.id,
+      authorName: comment.author?.fullName || 'Usuario',
+      contentPreview: comment.content || '',
+    });
+  }
+
+  onQuickSanctionCompleted(event: QuickSanctionEvent): void {
+    const target = this.quickSanctionTarget();
+    this.quickSanctionTarget.set(null);
+    if (!target) return;
+
+    const suspendCascade =
+      event.action === 'SUSPEND_USER' || event.action === 'DELETE_AND_SUSPEND';
+    const bannedId = event.authorId || target.authorId;
+
+    this.allPosts.update((posts) => {
+      let nextPosts = posts;
+      if (suspendCascade && bannedId) {
+        nextPosts = posts.filter((p) => {
+          const postAuthorId =
+            p.lostData?.reporterId ||
+            p.lostData?.reporter?.id ||
+            p.petData?.ownerId ||
+            p.petData?.owner?.id;
+          return postAuthorId !== bannedId;
+        });
+      }
+      return nextPosts.map((p) => {
+        if (!p.comments?.length) return p;
+        if (suspendCascade && bannedId) {
+          return {
+            ...p,
+            comments: p.comments.filter(
+              (c) => (c.authorId || c.author?.id) !== bannedId && c.id !== event.targetId,
+            ),
+          };
+        }
+        if (event.action === 'DELETE_CONTENT' && p.id === target.post.id) {
+          return {
+            ...p,
+            comments: p.comments.filter((c) => c.id !== event.targetId),
+          };
+        }
+        return p;
+      });
+    });
   }
 
   async deleteComment(post: FeedPost, comment: PublicationComment): Promise<void> {

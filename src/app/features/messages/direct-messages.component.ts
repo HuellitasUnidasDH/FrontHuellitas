@@ -20,7 +20,6 @@ import { ScrollLockService } from '../../core/services/scroll-lock.service';
 import {
   DirectConversation,
   DirectMessage,
-  DirectParticipant,
   StartConversationPayload,
 } from '../../core/models/direct-message.model';
 import { BRAND_CONFIG } from '../../core/constants/brand.constants';
@@ -33,13 +32,14 @@ import {
   sanitizeInternalPath,
 } from '../../core/utils/app-helpers.util';
 import { CameraController } from '../../core/utils/camera-controller.util';
+import { ReportContentModalComponent } from '../../shared/components/report-content-modal/report-content-modal.component';
 
 type InboxFilter = 'ALL' | 'UNREAD' | 'ADOPTIONS' | 'ALERTS';
 
 @Component({
   selector: 'app-direct-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ReportContentModalComponent],
   templateUrl: './direct-messages.component.html',
 })
 export class DirectMessagesComponent implements OnInit, OnDestroy {
@@ -64,9 +64,7 @@ export class DirectMessagesComponent implements OnInit, OnDestroy {
   readonly isSending = signal<boolean>(false);
   readonly showQuickReplies = signal<boolean>(false);
 
-  readonly showDirectoryModal = signal<boolean>(false);
-  readonly directorySearch = signal<string>('');
-  readonly directoryUsers = signal<DirectParticipant[]>([]);
+  readonly reportChatUserOpen = signal<boolean>(false);
   readonly previewImageModalUrl = signal<string | null>(null);
 
   readonly isChatCameraModalOpen = signal<boolean>(false);
@@ -85,7 +83,7 @@ export class DirectMessagesComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const anyModalOpen =
-        this.showDirectoryModal() ||
+        this.reportChatUserOpen() ||
         !!this.previewImageModalUrl() ||
         this.isChatCameraModalOpen();
       if (anyModalOpen) {
@@ -401,35 +399,9 @@ export class DirectMessagesComponent implements OnInit, OnDestroy {
     });
   }
 
-  openDirectoryModal(): void {
-    this.showDirectoryModal.set(true);
-    this.searchDirectory('');
-  }
-
-  searchDirectory(query: string): void {
-    this.dmService.getDirectoryUsers(query).subscribe({
-      next: (res) => {
-        this.directoryUsers.set(res?.data || []);
-      },
-    });
-  }
-
-  startChatWithDirectoryUser(person: DirectParticipant): void {
-    this.showDirectoryModal.set(false);
-    this.dmService
-      .startOrGetConversation({
-        recipientId: person.id,
-        contextType: 'PROFILE',
-        contextTitle: `Contacto directo con ${person.fullName}`,
-        contextWhatsappPhone: person.phone || undefined,
-      })
-      .subscribe({
-        next: (res) => {
-          if (res?.data) {
-            this.selectConversation(res.data, true);
-          }
-        },
-      });
+  openReportUserModal(): void {
+    if (!this.activeConversation()?.otherParticipant?.id) return;
+    this.reportChatUserOpen.set(true);
   }
 
   hasNavigableContext(ctx?: {
