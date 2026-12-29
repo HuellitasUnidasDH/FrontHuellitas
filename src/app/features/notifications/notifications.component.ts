@@ -11,13 +11,17 @@ import {
 import { BRAND_CONFIG } from '../../core/constants/brand.constants';
 import {
   formatRelativeTimeShort,
-  sanitizeInternalPath,
 } from '../../core/utils/app-helpers.util';
+import {
+  NotificationPresentation,
+  getNotificationPresentation,
+} from '../../core/utils/notification-presentation.util';
 import { PushSettingsCardComponent } from './push-settings-card.component';
 
 type NotificationFilterTab =
   | 'ALL'
   | 'UNREAD'
+  | 'MODERATION'
   | 'COMMENTS'
   | 'SIGHTINGS'
   | 'ADOPTIONS'
@@ -71,7 +75,7 @@ interface NotificationTimeGroup {
                 Actividad y Notificaciones
               </h1>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                Comentarios, avistamientos y avances en tus adopciones.
+                Comentarios, avistamientos, adopciones y avisos de tu cuenta.
               </p>
             </div>
           </div>
@@ -145,7 +149,7 @@ interface NotificationTimeGroup {
                   [ngClass]="
                     activeFilter() === tab.id
                       ? 'bg-white/25 dark:bg-slate-950/20 text-white dark:text-slate-950'
-                      : tab.id === 'UNREAD'
+                      : tab.id === 'UNREAD' || tab.id === 'MODERATION'
                         ? 'bg-rose-500 text-white'
                         : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   "
@@ -246,87 +250,113 @@ interface NotificationTimeGroup {
 
               <div class="space-y-2">
                 @for (item of group.items; track item.id) {
+                  @let pres = getPresentation(item);
                   <article
                     (click)="onOpenNotification(item)"
-                    class="liquid-glass rounded-2xl p-3.5 sm:p-4 transition-colors cursor-pointer group border"
-                    [ngClass]="
-                      !item.isRead
-                        ? 'border-emerald-500/35 bg-emerald-500/[0.04] dark:bg-emerald-500/[0.07] hover:border-emerald-500/60'
-                        : 'border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
-                    "
+                    class="liquid-glass rounded-2xl p-3.5 sm:p-4 transition-colors group border"
+                    [ngClass]="[
+                      !item.isRead ? pres.cardUnreadClass : pres.cardReadClass,
+                      pres.resolvedTargetUrl ? 'cursor-pointer' : 'cursor-default'
+                    ]"
                   >
                     <div class="flex items-start gap-3">
-                      <!-- Left Avatar + Subtle Category Icon -->
+                      <!-- Left Avatar or Official Moderation Emblem -->
                       <div class="relative flex-shrink-0 mt-0.5">
-                        <div
-                          class="w-10 h-10 rounded-full overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800"
-                        >
-                          @if (item.actor?.profilePhotoUrl) {
-                            <img
-                              [src]="item.actor!.profilePhotoUrl"
-                              [alt]="getActorName(item)"
-                              class="w-full h-full object-cover"
-                            />
-                          } @else {
-                            <div
-                              class="w-full h-full flex items-center justify-center font-bold text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-500/12"
-                            >
-                              {{ getActorInitial(item) }}
-                            </div>
-                          }
-                        </div>
+                        @if (pres.isModeration) {
+                          <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center border"
+                            [ngClass]="
+                              pres.isSevereAlert
+                                ? 'bg-rose-500/15 border-rose-500/40 text-rose-600 dark:text-rose-400'
+                                : 'bg-sky-500/15 border-sky-500/40 text-sky-600 dark:text-sky-400'
+                            "
+                            [title]="pres.categoryLabel"
+                          >
+                            @if (pres.isSevereAlert) {
+                              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16h.01" />
+                              </svg>
+                            } @else {
+                              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                              </svg>
+                            }
+                          </div>
+                        } @else {
+                          <div
+                            class="w-10 h-10 rounded-full overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800"
+                          >
+                            @if (item.actor?.profilePhotoUrl) {
+                              <img
+                                [src]="item.actor!.profilePhotoUrl"
+                                [alt]="getActorName(item)"
+                                class="w-full h-full object-cover"
+                              />
+                            } @else {
+                              <div
+                                class="w-full h-full flex items-center justify-center font-bold text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-500/12"
+                              >
+                                {{ getActorInitial(item) }}
+                              </div>
+                            }
+                          </div>
 
-                        <div
-                          class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900"
-                          [ngClass]="getCategoryBadgeClass(item.type)"
-                          [title]="getCategoryLabel(item.type)"
-                        >
-                          @switch (item.type) {
-                            @case (NotificationType.COMMENT_ON_POST) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
-                              </svg>
+                          <div
+                            class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900"
+                            [ngClass]="pres.badgeClass"
+                            [title]="pres.categoryLabel"
+                          >
+                            @switch (pres.effectiveType) {
+                              @case (NotificationType.COMMENT_ON_POST) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+                                </svg>
+                              }
+                              @case (NotificationType.COMMENT_ON_PET) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+                                </svg>
+                              }
+                              @case (NotificationType.SIGHTING_REPORTED) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                              }
+                              @case (NotificationType.ADOPTION_REQUEST_RECEIVED) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
+                                </svg>
+                              }
+                              @case (NotificationType.ADOPTION_REQUEST_STATUS) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                              }
+                              @case (NotificationType.FOLLOWUP_PROOF_SUBMITTED) {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+                                </svg>
+                              }
+                              @default {
+                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                  <circle cx="9" cy="7" r="4" />
+                                </svg>
+                              }
                             }
-                            @case (NotificationType.COMMENT_ON_PET) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
-                              </svg>
-                            }
-                            @case (NotificationType.SIGHTING_REPORTED) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-                              </svg>
-                            }
-                            @case (NotificationType.ADOPTION_REQUEST_RECEIVED) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
-                              </svg>
-                            }
-                            @case (NotificationType.ADOPTION_REQUEST_STATUS) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                              </svg>
-                            }
-                            @case (NotificationType.FOLLOWUP_PROOF_SUBMITTED) {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
-                              </svg>
-                            }
-                            @default {
-                              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31" />
-                              </svg>
-                            }
-                          }
-                        </div>
+                          </div>
+                        }
                       </div>
 
                       <!-- Center Content -->
                       <div class="flex-1 min-w-0 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span class="font-semibold text-slate-600 dark:text-slate-300">
-                            {{ getCategoryLabel(item.type) }}
+                          <span class="font-bold" [ngClass]="pres.categoryTextClass">
+                            {{ pres.categoryLabel }}
                           </span>
                           <span class="text-slate-400">·</span>
                           <span class="text-slate-400 dark:text-slate-500">
@@ -334,40 +364,81 @@ interface NotificationTimeGroup {
                           </span>
                           @if (!item.isRead) {
                             <span
-                              class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold"
+                              class="inline-flex items-center gap-1 font-semibold"
+                              [ngClass]="
+                                pres.isSevereAlert
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-emerald-600 dark:text-emerald-400'
+                              "
                             >
-                              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              <span
+                                class="w-1.5 h-1.5 rounded-full"
+                                [ngClass]="pres.isSevereAlert ? 'bg-rose-500' : 'bg-emerald-500'"
+                              ></span>
                               Sin leer
                             </span>
                           }
                         </div>
 
                         <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-snug break-words">
-                          <strong class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                            {{ getActorName(item) }}
-                          </strong>
-                          <span class="text-slate-600 dark:text-slate-300">
-                            {{ ' ' + item.title }}
-                          </span>
+                          @if (pres.showActorPrefix) {
+                            <strong class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                              {{ getActorName(item) }}
+                            </strong>
+                            <span class="text-slate-600 dark:text-slate-300">
+                              {{ ' ' + pres.displayTitle }}
+                            </span>
+                          } @else {
+                            <strong
+                              class="font-extrabold"
+                              [ngClass]="
+                                pres.isSevereAlert
+                                  ? 'text-rose-700 dark:text-rose-300'
+                                  : 'text-slate-900 dark:text-white'
+                              "
+                            >
+                              {{ pres.displayTitle }}
+                            </strong>
+                            <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                              Equipo de Moderación · Huellitas
+                            </span>
+                          }
                         </p>
 
                         @if (item.message) {
                           <p
-                            class="px-3 py-1.5 rounded-r-xl rounded-l-sm bg-slate-100/75 dark:bg-slate-900/60 border-l-2 border-emerald-500/50 text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2"
+                            class="px-3 py-2 rounded-r-xl rounded-l-sm text-xs leading-relaxed"
+                            [ngClass]="[
+                              pres.messageBoxClass,
+                              pres.isModeration ? '' : 'line-clamp-2'
+                            ]"
                           >
                             {{ item.message }}
                           </p>
                         }
 
                         <div class="pt-0.5 flex flex-wrap items-center gap-3 text-xs">
-                          <span
-                            class="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
-                          >
-                            <span>{{ getActionCtaLabel(item.type) }}</span>
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                            </svg>
-                          </span>
+                          @if (pres.ctaLabel) {
+                            <span
+                              class="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
+                            >
+                              <span>{{ pres.ctaLabel }}</span>
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                              </svg>
+                            </span>
+                          } @else if (pres.staticStatusLabel) {
+                            <span
+                              class="inline-flex items-center gap-1.5 text-[11px] font-semibold"
+                              [ngClass]="
+                                pres.isSevereAlert
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-sky-600 dark:text-sky-400'
+                              "
+                            >
+                              {{ pres.staticStatusLabel }}
+                            </span>
+                          }
 
                           @if (!item.isRead) {
                             <button
@@ -379,21 +450,23 @@ interface NotificationTimeGroup {
                             </button>
                           }
 
-                          <button
-                            type="button"
-                            (click)="onDeleteNotification($event, item)"
-                            class="ml-auto p-1 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
-                            title="Eliminar notificación"
-                            aria-label="Eliminar notificación"
-                          >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                              />
-                            </svg>
-                          </button>
+                          @if (!pres.isSevereAlert) {
+                            <button
+                              type="button"
+                              (click)="onDeleteNotification($event, item)"
+                              class="ml-auto p-1 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                              title="Eliminar notificación"
+                              aria-label="Eliminar notificación"
+                            >
+                              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                />
+                              </svg>
+                            </button>
+                          }
                         </div>
                       </div>
 
@@ -453,62 +526,39 @@ export class NotificationsComponent implements OnInit {
 
   filterTabs = computed(() => {
     const all = this.socialNotifications.notifications();
+    const groups = all.map((n) => getNotificationPresentation(n).filterGroup);
     const unread = all.filter((n) => !n.isRead).length;
-    const comments = all.filter(
-      (n) =>
-        n.type === SocialNotificationType.COMMENT_ON_POST ||
-        n.type === SocialNotificationType.COMMENT_ON_PET,
-    ).length;
-    const sightings = all.filter(
-      (n) => n.type === SocialNotificationType.SIGHTING_REPORTED,
-    ).length;
-    const adoptions = all.filter(
-      (n) =>
-        n.type === SocialNotificationType.ADOPTION_REQUEST_RECEIVED ||
-        n.type === SocialNotificationType.ADOPTION_REQUEST_STATUS ||
-        n.type === SocialNotificationType.FOLLOWUP_PROOF_SUBMITTED,
-    ).length;
-    const groups = all.filter(
-      (n) => n.type === SocialNotificationType.GROUP_ACTIVITY,
-    ).length;
+    const moderation = groups.filter((g) => g === 'MODERATION').length;
+    const comments = groups.filter((g) => g === 'COMMENTS').length;
+    const sightings = groups.filter((g) => g === 'SIGHTINGS').length;
+    const adoptions = groups.filter((g) => g === 'ADOPTIONS').length;
+    const families = groups.filter((g) => g === 'GROUPS').length;
 
-    return [
-      { id: 'ALL' as NotificationFilterTab, label: 'Todas', count: all.length },
-      { id: 'UNREAD' as NotificationFilterTab, label: 'Sin leer', count: unread },
-      { id: 'COMMENTS' as NotificationFilterTab, label: 'Comentarios', count: comments },
-      { id: 'SIGHTINGS' as NotificationFilterTab, label: 'Avistamientos', count: sightings },
-      { id: 'ADOPTIONS' as NotificationFilterTab, label: 'Adopciones', count: adoptions },
-      { id: 'GROUPS' as NotificationFilterTab, label: 'Familias', count: groups },
+    const tabs: { id: NotificationFilterTab; label: string; count: number }[] = [
+      { id: 'ALL', label: 'Todas', count: all.length },
+      { id: 'UNREAD', label: 'Sin leer', count: unread },
     ];
+    if (moderation > 0) {
+      tabs.push({ id: 'MODERATION', label: 'Moderación', count: moderation });
+    }
+    tabs.push(
+      { id: 'COMMENTS', label: 'Comentarios', count: comments },
+      { id: 'SIGHTINGS', label: 'Avistamientos', count: sightings },
+      { id: 'ADOPTIONS', label: 'Adopciones', count: adoptions },
+    );
+    if (families > 0) {
+      tabs.push({ id: 'GROUPS', label: 'Familias', count: families });
+    }
+    return tabs;
   });
 
   filteredNotifications = computed(() => {
     const all = this.socialNotifications.notifications();
     const filter = this.activeFilter();
 
-    switch (filter) {
-      case 'UNREAD':
-        return all.filter((n) => !n.isRead);
-      case 'COMMENTS':
-        return all.filter(
-          (n) =>
-            n.type === SocialNotificationType.COMMENT_ON_POST ||
-            n.type === SocialNotificationType.COMMENT_ON_PET,
-        );
-      case 'SIGHTINGS':
-        return all.filter((n) => n.type === SocialNotificationType.SIGHTING_REPORTED);
-      case 'ADOPTIONS':
-        return all.filter(
-          (n) =>
-            n.type === SocialNotificationType.ADOPTION_REQUEST_RECEIVED ||
-            n.type === SocialNotificationType.ADOPTION_REQUEST_STATUS ||
-            n.type === SocialNotificationType.FOLLOWUP_PROOF_SUBMITTED,
-        );
-      case 'GROUPS':
-        return all.filter((n) => n.type === SocialNotificationType.GROUP_ACTIVITY);
-      default:
-        return all;
-    }
+    if (filter === 'ALL') return all;
+    if (filter === 'UNREAD') return all.filter((n) => !n.isRead);
+    return all.filter((n) => getNotificationPresentation(n).filterGroup === filter);
   });
 
   groupedNotifications = computed<NotificationTimeGroup[]>(() => {
@@ -588,24 +638,14 @@ export class NotificationsComponent implements OnInit {
     if (!item.isRead) {
       this.socialNotifications.markAsRead(item.id).subscribe();
     }
-    const rawUrl = this.resolveNotificationTargetUrl(item);
-    this.router.navigateByUrl(rawUrl);
+    const targetUrl = this.getPresentation(item).resolvedTargetUrl;
+    if (targetUrl) {
+      this.router.navigateByUrl(targetUrl);
+    }
   }
 
-  private resolveNotificationTargetUrl(item: SocialNotification): string {
-    if (item.entityId) {
-      if (
-        item.type === SocialNotificationType.COMMENT_ON_POST ||
-        item.type === SocialNotificationType.SIGHTING_REPORTED ||
-        item.targetUrl === '/perdidas'
-      ) {
-        return `/publicacion/lost-${item.entityId}`;
-      }
-      if (item.type === SocialNotificationType.COMMENT_ON_PET) {
-        return `/adopciones/${item.entityId}`;
-      }
-    }
-    return sanitizeInternalPath(item.targetUrl, '/');
+  getPresentation(item: SocialNotification): NotificationPresentation {
+    return getNotificationPresentation(item);
   }
 
   onMarkSingleRead(event: Event, item: SocialNotification): void {
@@ -635,61 +675,6 @@ export class NotificationsComponent implements OnInit {
 
   getActorInitial(item: SocialNotification): string {
     return this.getActorName(item).charAt(0).toUpperCase();
-  }
-
-  getCategoryLabel(type: SocialNotificationType): string {
-    switch (type) {
-      case SocialNotificationType.COMMENT_ON_POST:
-        return 'Comentario en Muro';
-      case SocialNotificationType.COMMENT_ON_PET:
-        return 'Comentario en Adopción';
-      case SocialNotificationType.SIGHTING_REPORTED:
-        return 'Avistamiento Reportado';
-      case SocialNotificationType.ADOPTION_REQUEST_RECEIVED:
-        return 'Solicitud de Adopción';
-      case SocialNotificationType.ADOPTION_REQUEST_STATUS:
-        return 'Resolución de Adopción';
-      case SocialNotificationType.FOLLOWUP_PROOF_SUBMITTED:
-        return 'Seguimiento Post-Adopción';
-      case SocialNotificationType.GROUP_ACTIVITY:
-        return 'Actividad Familiar';
-      default:
-        return 'Notificación';
-    }
-  }
-
-  getCategoryBadgeClass(type: SocialNotificationType): string {
-    switch (type) {
-      case SocialNotificationType.SIGHTING_REPORTED:
-        return 'bg-amber-500 text-white';
-      case SocialNotificationType.ADOPTION_REQUEST_RECEIVED:
-      case SocialNotificationType.ADOPTION_REQUEST_STATUS:
-        return 'bg-emerald-600 text-white';
-      case SocialNotificationType.COMMENT_ON_POST:
-      case SocialNotificationType.COMMENT_ON_PET:
-        return 'bg-sky-600 text-white';
-      default:
-        return 'bg-teal-600 text-white';
-    }
-  }
-
-  getActionCtaLabel(type: SocialNotificationType): string {
-    switch (type) {
-      case SocialNotificationType.COMMENT_ON_POST:
-        return 'Ver comentario en el muro';
-      case SocialNotificationType.COMMENT_ON_PET:
-        return 'Ver ficha de adopción';
-      case SocialNotificationType.SIGHTING_REPORTED:
-        return 'Ver reporte y ubicación';
-      case SocialNotificationType.ADOPTION_REQUEST_RECEIVED:
-        return 'Revisar en Panel de Rescatista';
-      case SocialNotificationType.ADOPTION_REQUEST_STATUS:
-        return 'Ver estado de mi solicitud';
-      case SocialNotificationType.GROUP_ACTIVITY:
-        return 'Abrir álbum familiar';
-      default:
-        return 'Ver detalle';
-    }
   }
 
   getTimeAgo(dateStr: string): string {

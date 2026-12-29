@@ -10,6 +10,7 @@ import {
 } from '../models/social-notification.model';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
+import { getNotificationPresentation } from '../utils/notification-presentation.util';
 
 @Injectable({
   providedIn: 'root',
@@ -92,8 +93,18 @@ export class SocialNotificationService {
                 const lastSwPushTs = Number((window as any).__lastHuellitasSwPushTs || 0);
                 // Si el Service Worker no acaba de mostrar el toast hace menos de 4s, mostrar alerta en pantalla
                 if (Date.now() - lastSwPushTs > 4000) {
-                  const actor = latest.actor?.fullName || latest.actorNameFallback || 'Huellitas';
-                  this.toast.info(`🔔 ${actor}`, `${latest.title}${latest.message ? ': ' + latest.message : ''}`);
+                  const pres = getNotificationPresentation(latest);
+                  if (pres.isSevereAlert) {
+                    this.toast.warning(
+                      pres.displayTitle,
+                      latest.message || 'Revisa tu bandeja de notificaciones.',
+                    );
+                  } else if (pres.isModeration) {
+                    this.toast.info(pres.displayTitle, latest.message || '');
+                  } else {
+                    const actor = latest.actor?.fullName || latest.actorNameFallback || 'Huellitas';
+                    this.toast.info(`🔔 ${actor}`, `${latest.title}${latest.message ? ': ' + latest.message : ''}`);
+                  }
                 }
               }
             }

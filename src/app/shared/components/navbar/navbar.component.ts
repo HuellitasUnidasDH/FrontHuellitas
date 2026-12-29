@@ -31,6 +31,10 @@ import {
   isPrivilegedRescuerRole,
   sanitizeInternalPath,
 } from '../../../core/utils/app-helpers.util';
+import {
+  NotificationPresentation,
+  getNotificationPresentation,
+} from '../../../core/utils/notification-presentation.util';
 
 @Component({
   selector: 'app-navbar',
@@ -131,23 +135,21 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.socialNotifications.markAsRead(notif.id).subscribe();
     }
     this.closeAllDropdowns();
-    let targetUrl = notif.targetUrl || '/notificaciones';
-    if (notif.entityId) {
-      if (
-        notif.type === SocialNotificationType.COMMENT_ON_POST ||
-        notif.type === SocialNotificationType.SIGHTING_REPORTED ||
-        notif.targetUrl === '/perdidas'
-      ) {
-        targetUrl = `/publicacion/lost-${notif.entityId}`;
-      } else if (notif.type === SocialNotificationType.COMMENT_ON_PET) {
-        targetUrl = `/adopciones/${notif.entityId}`;
-      }
-    }
+    const pres = getNotificationPresentation(notif);
+    const targetUrl = pres.resolvedTargetUrl || '/notificaciones';
     this.router.navigateByUrl(sanitizeInternalPath(targetUrl, '/notificaciones'));
+  }
+
+  getNotifPresentation(notif: SocialNotification): NotificationPresentation {
+    return getNotificationPresentation(notif);
   }
 
   getNotifIcon(type: SocialNotificationType): string {
     switch (type) {
+      case SocialNotificationType.MODERATION_ALERT:
+        return 'Aviso de Moderación';
+      case SocialNotificationType.MODERATION_UPDATE:
+        return 'Resolución de Reporte';
       case SocialNotificationType.COMMENT_ON_POST:
       case SocialNotificationType.COMMENT_ON_PET:
         return 'Comentario';
@@ -160,7 +162,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
       case SocialNotificationType.FOLLOWUP_PROOF_SUBMITTED:
         return 'Seguimiento';
       case SocialNotificationType.GROUP_ACTIVITY:
-        return 'Comunidad';
+        return 'Familia y Álbum';
       default:
         return 'Aviso';
     }
