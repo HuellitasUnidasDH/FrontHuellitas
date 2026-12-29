@@ -13,6 +13,7 @@ export type FeedFilterType =
   | 'EN_ADOPCION'
   | 'SE_BUSCA'
   | 'CAMPANA_COMUNITARIA'
+  | 'RESUELTAS'
   | 'ADOPTION'
   | 'LOST'
   | 'FOUND';
@@ -41,10 +42,12 @@ export interface FeedPost {
   kind: 'PET_ADOPTION' | 'LOST_PET';
   postType?: LostPetType;
   title: string;
+  authorId?: string;
   authorName: string;
   authorPhotoUrl?: string;
   authorRole: string;
   authorColonia: string;
+  isResolved?: boolean;
   createdAt: string;
   timeAgo: string;
   typeBadge: string;

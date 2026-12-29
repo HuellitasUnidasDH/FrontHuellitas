@@ -41,6 +41,58 @@ export interface UserPublications {
   adoptionRequests: any[];
 }
 
+export interface PublicProfilePetSummary {
+  id: string;
+  name: string;
+  species: string;
+  status: string;
+  photoUrl: string | null;
+  coloniaName: string;
+  createdAt: string;
+}
+
+export interface PublicProfileReportSummary {
+  id: string;
+  title: string;
+  type: string;
+  species: string;
+  status: string;
+  photoUrl: string | null;
+  coloniaName: string;
+  lastSeenLocation: string;
+  createdAt: string;
+}
+
+export interface PublicProfileAdminMeta {
+  email: string;
+  phone: string | null;
+  isActive: boolean;
+  isBanned: boolean;
+  acceptedPrivacyVersion: string;
+  priorSanctionsCount: number;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  fullName: string;
+  role: UserRole;
+  profilePhotoUrl: string | null;
+  verificationLevel: number;
+  isPhoneVerified: boolean;
+  coloniaName: string;
+  createdAt: string;
+  stats: {
+    activePostsCount: number;
+    resolvedPostsCount: number;
+    totalPostsCount: number;
+  };
+  activePets: PublicProfilePetSummary[];
+  resolvedPets: PublicProfilePetSummary[];
+  activeReports: PublicProfileReportSummary[];
+  resolvedReports: PublicProfileReportSummary[];
+  adminMeta?: PublicProfileAdminMeta;
+}
+
 export interface PrivacyPolicyConfig {
   version: string;
   title: string;
@@ -85,6 +137,12 @@ export class UserService {
   getMyPublications(): Observable<UserPublications> {
     return this.http
       .get<ApiResponse<UserPublications>>(`${this.USERS_URL}/me/publications`)
+      .pipe(map((res) => res.data));
+  }
+
+  getPublicProfile(id: string): Observable<PublicUserProfile> {
+    return this.http
+      .get<ApiResponse<PublicUserProfile>>(`${this.USERS_URL}/${id}/public-profile`)
       .pipe(map((res) => res.data));
   }
 

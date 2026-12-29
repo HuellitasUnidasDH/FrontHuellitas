@@ -126,6 +126,13 @@ export const routes: Routes = [
       import('./features/profile/profile.component').then((m) => m.ProfileComponent),
   },
   {
+    path: 'perfil/:id',
+    loadComponent: () =>
+      import('./features/profile/public-profile/public-profile.component').then(
+        (m) => m.PublicProfileComponent,
+      ),
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () =>

@@ -60,7 +60,11 @@ import {
   PosterQrPayload,
 } from '../../shared/components/poster-qr-modal/poster-qr-modal.component';
 import { FeedFilterType, FeedPost } from './feed.models';
-import { buildFeedPosts, filterFeedPosts } from './feed-mapper.util';
+import {
+  buildFeedPosts,
+  filterFeedPosts,
+  isFeedPostResolved,
+} from './feed-mapper.util';
 import { FeedCacheService } from './feed-cache.service';
 import { FeedLightboxModalComponent } from './components/feed-lightbox-modal/feed-lightbox-modal.component';
 import { FeedSightingModalComponent } from './components/feed-sighting-modal/feed-sighting-modal.component';
@@ -193,6 +197,14 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   remainingPostsCount = computed(() =>
     Math.max(0, this.filteredPosts().length - this.visiblePosts().length),
   );
+
+  resolvedPostsCount = computed(
+    () => this.allPosts().filter((p) => isFeedPostResolved(p)).length,
+  );
+
+  isPostResolved(post: FeedPost): boolean {
+    return isFeedPostResolved(post);
+  }
 
   loadMorePosts(): void {
     this.visiblePageSize.update((n) => n + 20);
@@ -982,6 +994,13 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   }
 
   submitComment(post: FeedPost): void {
+    if (this.isPostResolved(post)) {
+      this.notify.info(
+        'Comentarios cerrados',
+        'Esta publicación ya fue resuelta; los comentarios nuevos están desactivados.',
+      );
+      return;
+    }
     const text = (post.newCommentText || '').trim();
     if (!text) return;
     if (!this.authService.isAuthenticated()) {

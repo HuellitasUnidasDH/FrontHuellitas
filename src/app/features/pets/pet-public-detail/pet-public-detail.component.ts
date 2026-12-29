@@ -169,10 +169,23 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  isPetResolved(): boolean {
+    const status = this.pet()?.status;
+    return status === 'ADOPTADA' || status === 'EN_SEGUIMIENTO';
+  }
+
   submitComment(): void {
     const p = this.pet();
+    if (!p) return;
+    if (this.isPetResolved()) {
+      this.notify.info(
+        'Comentarios cerrados',
+        'Esta mascota ya encontró hogar; los comentarios nuevos están desactivados.',
+      );
+      return;
+    }
     const content = this.newCommentText().trim();
-    if (!p || !content || content.length < 2 || this.isSubmittingComment()) return;
+    if (!content || content.length < 2 || this.isSubmittingComment()) return;
 
     this.isSubmittingComment.set(true);
     this.petService.addComment(p.id, content).subscribe({

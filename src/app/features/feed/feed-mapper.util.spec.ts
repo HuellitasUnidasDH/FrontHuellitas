@@ -2,6 +2,7 @@ import {
   buildFeedPosts,
   filterFeedPosts,
   getPostTypeMetadata,
+  isFeedPostResolved,
   normalizePhotosList,
 } from './feed-mapper.util';
 import { Pet } from '../../core/models/pet.model';
@@ -82,5 +83,76 @@ describe('feed-mapper.util', () => {
     });
     expect(kidsOnly.length).toBe(1);
     expect(kidsOnly[0].id).toBe('pet-p1');
+  });
+
+  it('separates resolved reports and adopted pets into RESUELTAS filter while keeping single post view', () => {
+    const built = buildFeedPosts(
+      [
+        {
+          id: 'p-active',
+          name: 'Max',
+          species: 'Perro',
+          status: 'DISPONIBLE',
+          ownerId: 'u-1',
+          createdAt: '2026-12-22T12:00:00Z',
+        } as Pet,
+        {
+          id: 'p-adopted',
+          name: 'Kira',
+          species: 'Gato',
+          status: 'ADOPTADA',
+          ownerId: 'u-2',
+          createdAt: '2026-12-20T12:00:00Z',
+        } as Pet,
+      ],
+      [
+        {
+          id: 'r-resolved',
+          type: 'SE_BUSCA',
+          petName: 'Boby',
+          species: 'Perro',
+          status: 'REENCONTRADA',
+          reporterId: 'u-3',
+          createdAt: '2026-12-21T12:00:00Z',
+        } as LostPetReport,
+      ],
+    );
+
+    expect(isFeedPostResolved(built.find((p) => p.id === 'pet-p-active')!)).toBe(false);
+    expect(isFeedPostResolved(built.find((p) => p.id === 'pet-p-adopted')!)).toBe(true);
+    expect(isFeedPostResolved(built.find((p) => p.id === 'lost-r-resolved')!)).toBe(true);
+
+    const activeFeed = filterFeedPosts(built, {
+      singlePostModeId: null,
+      filter: 'ALL',
+      searchQuery: '',
+      coloniaId: '',
+      species: '',
+      goodWithKids: false,
+      goodWithPets: false,
+    });
+    expect(activeFeed.map((p) => p.id)).toEqual(['pet-p-active']);
+
+    const resolvedFeed = filterFeedPosts(built, {
+      singlePostModeId: null,
+      filter: 'RESUELTAS',
+      searchQuery: '',
+      coloniaId: '',
+      species: '',
+      goodWithKids: false,
+      goodWithPets: false,
+    });
+    expect(resolvedFeed.map((p) => p.id)).toEqual(['lost-r-resolved', 'pet-p-adopted']);
+
+    const singleResolved = filterFeedPosts(built, {
+      singlePostModeId: 'lost-r-resolved',
+      filter: 'ALL',
+      searchQuery: '',
+      coloniaId: '',
+      species: '',
+      goodWithKids: false,
+      goodWithPets: false,
+    });
+    expect(singleResolved.map((p) => p.id)).toEqual(['lost-r-resolved']);
   });
 });

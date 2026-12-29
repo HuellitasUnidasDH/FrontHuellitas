@@ -106,93 +106,80 @@ import { NavigationHistoryService } from '../../core/services/navigation-history
           </div>
         }
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-          <!-- Card Principal: Samael -->
-          <article class="md:col-span-7 p-6 rounded-3xl bg-gradient-to-br from-emerald-500/12 via-teal-500/8 to-transparent border-2 border-emerald-500/40 shadow-lg flex flex-col justify-between gap-4">
-            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-              <div class="w-28 h-28 rounded-3xl overflow-hidden bg-gradient-to-tr from-emerald-400 via-teal-500 to-cyan-500 p-1 shadow-lg shadow-emerald-500/20 flex-shrink-0">
+        <div class="grid grid-cols-1 md:grid-cols-[1.08fr_1fr] gap-5 items-stretch">
+          <!-- Card: Samael -->
+          <article class="p-6 rounded-3xl bg-white/80 dark:bg-slate-900/65 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+            <div class="flex flex-col items-center text-center space-y-3">
+              <div class="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex-shrink-0">
                 @if (!hideSamaelPhoto()) {
                   <img
                     src="/devs/samael.jpg"
-                    alt="Samael - Creador e impulsor de Huellitas"
+                    alt="Samael - Colaborador principal"
                     (error)="hideSamaelPhoto.set(true)"
-                    class="w-full h-full object-cover rounded-[20px]"
+                    class="w-full h-full object-cover"
                   />
                 } @else {
-                  <div class="w-full h-full rounded-[20px] bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-emerald-600 dark:text-emerald-400">
-                    <span class="text-3xl font-black">S</span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Huellitas</span>
-                  </div>
-                }
-              </div>
-
-              <div class="text-center sm:text-left space-y-2 flex-1">
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-slate-950 shadow-sm">
-                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 2.5l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.39l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.5z" />
-                    </svg>
-                    <span>Creador e impulsor del proyecto</span>
-                  </span>
-                </div>
-                <h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  Samael
-                </h3>
-                <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                  Idea original, diseño y desarrollo principal
-                </p>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Huellitas nació de las ganas de aportar algo útil y real para los animales y vecinos de Dolores Hidalgo. Samael lleva el rumbo del proyecto y se encarga del diseño, las funciones de adopción y reportes, el cuidado de la seguridad y las mejoras constantes para que la plataforma sea clara, confiable y fácil de usar para todos.
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-1.5 pt-3 border-t border-emerald-500/20 text-[10px] font-bold">
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">Idea y Visión</span>
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">Diseño y Experiencia</span>
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">Seguridad Comunitaria</span>
-            </div>
-          </article>
-
-          <!-- Card Colaborador: Diego -->
-          <article class="md:col-span-5 p-6 rounded-3xl bg-white/75 dark:bg-slate-900/65 border border-slate-200 dark:border-slate-800 shadow-md flex flex-col justify-between gap-4">
-            <div class="flex flex-col items-center text-center space-y-3">
-              <div class="w-24 h-24 rounded-3xl overflow-hidden bg-gradient-to-tr from-sky-500 to-indigo-500 p-1 shadow-md flex-shrink-0">
-                @if (!hideDiegoPhoto()) {
-                  <img
-                    src="/devs/diego.jpg"
-                    alt="Diego - Colaborador y creador inicial de mensajería"
-                    (error)="hideDiegoPhoto.set(true)"
-                    class="w-full h-full object-cover rounded-[20px]"
-                  />
-                } @else {
-                  <div class="w-full h-full rounded-[20px] bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-sky-600 dark:text-sky-400">
-                    <span class="text-2xl font-black">D</span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Amigo</span>
+                  <div class="w-full h-full flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+                    <span class="text-2xl font-bold">S</span>
                   </div>
                 }
               </div>
 
               <div class="space-y-1.5">
-                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
-                  Colaborador clave
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                  Colaborador principal
                 </span>
-                <h3 class="text-lg font-black text-slate-900 dark:text-white">
-                  Diego
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                  Samael
                 </h3>
-                <p class="text-xs font-bold text-slate-600 dark:text-slate-400">
-                  Creador inicial de mensajería y apoyo al proyecto
-                </p>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Un amigo y parte importante de esta historia. Diego construyó la primera versión de la mensajería directa para que adoptantes, rescatistas y vecinos pudieran platicar sin salir de Huellitas, además de aportar ideas, pruebas y apoyo para sacar adelante la plataforma.
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
+                  Impulsó la idea inicial de Huellitas para apoyar a los animales y vecinos de Dolores Hidalgo, y sigue cuidando el diseño, las funciones de adopción y reportes, y la seguridad diaria de la plataforma.
                 </p>
               </div>
             </div>
 
-            <div class="flex flex-wrap justify-center gap-1.5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-[10px] font-bold">
+            <div class="flex flex-wrap justify-center gap-1.5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-[10px] font-semibold">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Idea y Diseño</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Adopciones y Reportes</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Seguridad</span>
+            </div>
+          </article>
+
+          <!-- Card: Diego -->
+          <article class="p-6 rounded-3xl bg-white/80 dark:bg-slate-900/65 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+            <div class="flex flex-col items-center text-center space-y-3">
+              <div class="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex-shrink-0">
+                @if (!hideDiegoPhoto()) {
+                  <img
+                    src="/devs/diego.jpg"
+                    alt="Diego - Colaborador"
+                    (error)="hideDiegoPhoto.set(true)"
+                    class="w-full h-full object-cover"
+                  />
+                } @else {
+                  <div class="w-full h-full flex items-center justify-center text-sky-700 dark:text-sky-300">
+                    <span class="text-2xl font-bold">D</span>
+                  </div>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25">
+                  Colaborador
+                </span>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                  Diego
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
+                  Amigo y parte importante de esta historia. Construyó la primera versión de la mensajería directa para que adoptantes, rescatistas y vecinos pudieran platicar dentro de Huellitas, además de aportar ideas y apoyo continuo.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-1.5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-[10px] font-semibold">
               <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300">Mensajería Inicial</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300">Ideas y Pruebas</span>
               <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300">Colaboración</span>
-              <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300">Aporte Comunitario</span>
             </div>
           </article>
         </div>

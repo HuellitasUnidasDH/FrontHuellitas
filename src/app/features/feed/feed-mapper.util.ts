@@ -225,6 +225,15 @@ export function normalizePhotosList(
   return Array.from(set);
 }
 
+export function isFeedPostResolved(post: FeedPost): boolean {
+  if (post.kind === 'PET_ADOPTION') {
+    const status = post.petData?.status;
+    return status === 'ADOPTADA' || status === 'EN_SEGUIMIENTO';
+  }
+  const status = post.lostData?.status;
+  return status === 'REENCONTRADA' || status === 'CERRADO';
+}
+
 export function buildFeedPosts(
   pets: Pet[],
   reports: LostPetReport[],
@@ -239,15 +248,19 @@ export function buildFeedPosts(
     const id = `pet-${pet.id}`;
     const prev = existingMap.get(id);
     const photos = normalizePhotosList(pet.photoUrl, pet.photos);
+    const isResolved =
+      pet.status === 'ADOPTADA' || pet.status === 'EN_SEGUIMIENTO';
     return {
       id,
       kind: 'PET_ADOPTION',
       postType: 'EN_ADOPCION',
       title: `${pet.name} busca una familia amorosa`,
+      authorId: pet.ownerId || pet.owner?.id,
       authorName: pet.owner?.fullName || 'Rescatista Huellitas',
       authorPhotoUrl: pet.owner?.profilePhotoUrl,
       authorRole: 'Rescatista Verificado',
       authorColonia: pet.colonia?.name || 'Dolores Hidalgo',
+      isResolved,
       createdAt: pet.createdAt,
       timeAgo: formatExactDateTime(pet.createdAt),
       temperamentTags: pet.temperamentTags || [],
@@ -281,15 +294,19 @@ export function buildFeedPosts(
     const prev = existingMap.get(id);
     const meta = getPostTypeMetadata(rep);
     const photos = normalizePhotosList(rep.photos?.[0], rep.photos);
+    const isResolved =
+      rep.status === 'REENCONTRADA' || rep.status === 'CERRADO';
     return {
       id,
       kind: 'LOST_PET',
       postType: rep.type,
       title: meta.title,
+      authorId: rep.reporterId || rep.reporter?.id,
       authorName: rep.reporter?.fullName || 'Ciudadano Solidario',
       authorPhotoUrl: rep.reporter?.profilePhotoUrl,
       authorRole: meta.authorRole,
       authorColonia: rep.colonia?.name || 'Dolores Hidalgo',
+      isResolved,
       createdAt: rep.createdAt,
       timeAgo: formatExactDateTime(rep.createdAt),
       temperamentTags: rep.temperamentTags || [],
@@ -357,6 +374,12 @@ export function filterFeedPosts(
   const query = normalizeSearchText(criteria.searchQuery);
   const coloniaId = criteria.coloniaId;
   const species = normalizeSearchText(criteria.species);
+
+  if (filter === 'RESUELTAS') {
+    posts = posts.filter((p) => isFeedPostResolved(p));
+  } else {
+    posts = posts.filter((p) => !isFeedPostResolved(p));
+  }
 
   if (filter === 'ANIMAL_HERIDO') {
     posts = posts.filter(
