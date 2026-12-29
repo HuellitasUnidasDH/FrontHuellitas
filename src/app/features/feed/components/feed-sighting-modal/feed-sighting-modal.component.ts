@@ -5,7 +5,9 @@ import { LostPetReport, PetSighting } from '../../../../core/models/lost-pet.mod
 import { AuthService } from '../../../../core/services/auth.service';
 import { ImageUploadService } from '../../../../core/services/image-upload.service';
 import { LostPetService } from '../../../../core/services/lost-pet.service';
+import { ColoniaService } from '../../../../core/services/colonia.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { findProfanityMatch } from '../../../../core/utils/content-moderation.util';
 import { CameraController } from '../../../../core/utils/camera-controller.util';
 import { getSightingQuickChips } from '../../feed-mapper.util';
 import { LocationPickerMapComponent } from '../../../../shared/components/location-picker-map/location-picker-map.component';
@@ -18,6 +20,7 @@ import { LocationPickerMapComponent } from '../../../../shared/components/locati
 })
 export class FeedSightingModalComponent implements OnDestroy {
   private readonly lostPetService = inject(LostPetService);
+  private readonly coloniaService = inject(ColoniaService);
   private readonly authService = inject(AuthService);
   private readonly imageUploadService = inject(ImageUploadService);
   private readonly notify = inject(NotificationService);
@@ -32,6 +35,9 @@ export class FeedSightingModalComponent implements OnDestroy {
   readonly photoSource = signal<'FILE' | 'CAMERA' | 'URL'>('FILE');
   readonly photoPreview = signal<string | null>(null);
   readonly selectedFile = signal<File | null>(null);
+  readonly detectedAddressHint = signal<string | null>(null);
+  private lastAutoFilledLocation = '';
+  private reverseGeocodeTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly quickChips = computed(() => getSightingQuickChips(this.report().type));
 
@@ -49,9 +55,45 @@ export class FeedSightingModalComponent implements OnDestroy {
   }): void {
     this.form.latitude = coords.latitude;
     this.form.longitude = coords.longitude;
+
+    if (this.reverseGeocodeTimer) {
+      clearTimeout(this.reverseGeocodeTimer);
+      this.reverseGeocodeTimer = null;
+    }
+
+    if (coords.latitude === null || coords.longitude === null) {
+      this.detectedAddressHint.set(null);
+      return;
+    }
+
+    const lat = coords.latitude;
+    const lng = coords.longitude;
+    this.reverseGeocodeTimer = setTimeout(() => {
+      if (typeof this.coloniaService.reverseGeocode !== 'function') return;
+      this.coloniaService.reverseGeocode(lat, lng).subscribe({
+        next: (res) => {
+          if (!res) return;
+          const label = [res.street, res.coloniaName || res.rawColonia]
+            .filter(Boolean)
+            .join(', ');
+          if (!label) return;
+          this.detectedAddressHint.set(label);
+          const current = this.form.locationDescription.trim();
+          if (!current || current === this.lastAutoFilledLocation) {
+            this.form.locationDescription = label;
+            this.lastAutoFilledLocation = label;
+          }
+        },
+        error: () => {},
+      });
+    }, 350);
   }
 
   ngOnDestroy(): void {
+    if (this.reverseGeocodeTimer) {
+      clearTimeout(this.reverseGeocodeTimer);
+      this.reverseGeocodeTimer = null;
+    }
     this.camera.stop();
     this.revokeBlobPreview();
   }
@@ -115,6 +157,16 @@ export class FeedSightingModalComponent implements OnDestroy {
       this.notify.warning(
         'Completa el campo obligatorio',
         'Indica dónde viste a la mascota o el apoyo que deseas ofrecer.',
+      );
+      return;
+    }
+    if (
+      findProfanityMatch(this.form.locationDescription) ||
+      findProfanityMatch(this.form.additionalNotes)
+    ) {
+      this.notify.warning(
+        'Lenguaje no permitido',
+        'Por favor mantén un lenguaje respetuoso en tu reporte de bitácora.',
       );
       return;
     }

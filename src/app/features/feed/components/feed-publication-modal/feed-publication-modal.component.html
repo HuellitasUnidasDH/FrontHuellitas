@@ -415,6 +415,17 @@
                             (coordinatesChange)="onLocationCoordinatesChange($event)"
                           />
                         }
+                        @if (addressSyncMessage()) {
+                          <p
+                            class="text-[11px] font-semibold flex items-center gap-1.5"
+                            [ngClass]="isResolvingAddress() ? 'text-slate-600 dark:text-slate-300' : 'text-emerald-700 dark:text-emerald-400'"
+                          >
+                            @if (isResolvingAddress()) {
+                              <span class="w-3 h-3 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin shrink-0"></span>
+                            }
+                            <span>{{ addressSyncMessage() }}</span>
+                          </p>
+                        }
                       </div>
                     } @else {
                       <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-800 dark:text-emerald-300">

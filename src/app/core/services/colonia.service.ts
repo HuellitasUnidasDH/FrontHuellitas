@@ -7,6 +7,15 @@ import { ApiResponse } from '../models/api-response.model';
 
 const COLONIAS_CACHE_KEY = 'huellitas_colonias_dh_cache_v4';
 
+export interface ReverseGeocodeResult {
+  street: string | null;
+  coloniaId: string | null;
+  coloniaName: string | null;
+  rawColonia: string | null;
+  postalCode: string | null;
+  displayAddress: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -16,6 +25,7 @@ export class ColoniaService {
   private cachedAll$?: Observable<Colonia[]>;
   private memoryCache: Colonia[] | null = null;
   private streetSearchCache = new Map<string, string[]>();
+  private reverseGeocodeCache = new Map<string, ReverseGeocodeResult>();
 
   /**
    * Obtiene el catálogo de colonias de Dolores Hidalgo / Guanajuato consumiendo la red UNA SOLA VEZ.
@@ -135,6 +145,39 @@ export class ColoniaService {
       }),
       catchError(() => of([])),
     );
+  }
+
+  /**
+   * Obtiene calle y colonia sugerida a partir de coordenadas GPS (endpoint backend cacheado).
+   */
+  reverseGeocode(lat: number, lng: number): Observable<ReverseGeocodeResult | null> {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return of(null);
+    }
+    const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const cached = this.reverseGeocodeCache.get(cacheKey);
+    if (cached) {
+      return of(cached);
+    }
+
+    const params = new HttpParams()
+      .set('lat', lat.toFixed(6))
+      .set('lng', lng.toFixed(6));
+
+    return this.http
+      .get<ApiResponse<ReverseGeocodeResult>>(`${this.URL}/reverse-geocode`, { params })
+      .pipe(
+        map((r) => r.data || null),
+        tap((result) => {
+          if (result && (result.street || result.coloniaId || result.rawColonia)) {
+            if (this.reverseGeocodeCache.size > 120) {
+              this.reverseGeocodeCache.clear();
+            }
+            this.reverseGeocodeCache.set(cacheKey, result);
+          }
+        }),
+        catchError(() => of(null)),
+      );
   }
 
   private filterLocally(list: Colonia[], search?: string): Colonia[] {

@@ -15,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { UserService, UserPublications } from '../../core/services/user.service';
 import { ColoniaService } from '../../core/services/colonia.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { validateDisplayName } from '../../core/utils/content-moderation.util';
 import { ImageUploadService } from '../../core/services/image-upload.service';
 import { PetService } from '../../core/services/pet.service';
 import { LostPetService } from '../../core/services/lost-pet.service';
@@ -238,6 +239,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
   saveProfile(): void {
     this.profileAttempted.set(true);
     if (!this.editForm.fullName.trim() || this.isPhoneInvalid()) {
+      return;
+    }
+
+    const nameCheck = validateDisplayName(this.editForm.fullName, {
+      allowAdminLabel: this.authService.isAdmin(),
+    });
+    if (!nameCheck.valid) {
+      this.notify.warning('Nombre no permitido', nameCheck.reason || 'Usa un nombre apropiado.');
       return;
     }
 

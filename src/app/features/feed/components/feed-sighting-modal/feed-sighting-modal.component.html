@@ -118,6 +118,11 @@
           heightClass="h-44 sm:h-48"
           (coordinatesChange)="onCoordinatesChange($event)"
         />
+        @if (detectedAddressHint()) {
+          <p class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+            Dirección detectada desde el mapa: {{ detectedAddressHint() }}
+          </p>
+        }
       </div>
 
       <div>

@@ -45,6 +45,7 @@ import {
   isPrivilegedRescuerRole,
   openExternalSafe,
 } from '../../core/utils/app-helpers.util';
+import { findProfanityMatch } from '../../core/utils/content-moderation.util';
 import { AdoptionRequestFormComponent } from '../adoptions/shared/adoption-request-form.component';
 import { getStageMeta } from '../adoptions/shared/adoption-helpers.util';
 import { ReportContentModalComponent } from '../../shared/components/report-content-modal/report-content-modal.component';
@@ -964,6 +965,13 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
     if (!text) return;
     if (!this.authService.isAuthenticated()) {
       this.notify.warning('Inicia sesión para dejar un comentario');
+      return;
+    }
+    if (findProfanityMatch(text)) {
+      this.notify.warning(
+        'Lenguaje no permitido',
+        'Por favor mantén un ambiente respetuoso en los comentarios de Huellitas.',
+      );
       return;
     }
     const commentObs =

@@ -674,9 +674,13 @@ export class AdminComponent implements OnInit, OnDestroy {
             saved.cascadedReportsCount && saved.cascadedReportsCount > 0
               ? ` (${saved.cascadedReportsCount} reporte(s) duplicados cerrados)`
               : '';
+          const purge = saved.purgeSummary;
+          const purgeText = purge
+            ? ` Purga en cascada: ${purge.lostReportsRemoved} reporte(s), ${purge.petsRemoved} mascota(s), ${purge.reportCommentsDeleted + purge.petCommentsDeleted} comentario(s) y ${purge.sightingsDeleted} avistamiento(s) retirados.`
+            : '';
           this.notification.success(
             'Moderación aplicada',
-            `${actionMeta?.label || 'Dictamen'} ejecutado correctamente.${extraCascaded}`,
+            `${actionMeta?.label || 'Dictamen'} ejecutado correctamente.${extraCascaded}${purgeText}`,
           );
           this.loadModerationReports();
           this.loadStats();
@@ -749,6 +753,40 @@ export class AdminComponent implements OnInit, OnDestroy {
         );
         this.loadAllies();
         this.loadStats();
+      },
+    });
+  }
+
+  async onPurgeUserContent(user: User): Promise<void> {
+    const confirmed = await this.confirmService.confirm({
+      title: 'Purgar todo el contenido',
+      message: `¿Deseas borrar en cascada todo el rastro público de ${user.fullName}?`,
+      submessage:
+        'Se suspenderá la cuenta (si no lo estaba) y se retirarán todas sus publicaciones, mascotas en adopción, comentarios en publicaciones/adopciones, avistamientos, solicitudes abiertas y reportes pendientes.',
+      confirmText: 'Sí, purgar todo',
+      cancelText: 'Cancelar',
+      type: 'danger',
+      icon: 'trash',
+    });
+    if (!confirmed) return;
+
+    this.userService.purgeUserContent(user.id).subscribe({
+      next: ({ summary }) => {
+        this.notification.success(
+          'Contenido purgado en cascada',
+          `Se retiraron ${summary.lostReportsRemoved} reporte(s), ${summary.petsRemoved} mascota(s), ${summary.reportCommentsDeleted + summary.petCommentsDeleted} comentario(s) y ${summary.sightingsDeleted} avistamiento(s).`,
+        );
+        this.loadUsers();
+        this.loadPets();
+        this.loadLostReports();
+        this.loadModerationReports();
+        this.loadStats();
+      },
+      error: (err) => {
+        this.notification.error(
+          'Error al purgar contenido',
+          err?.error?.message || 'No se pudo completar la limpieza en cascada.',
+        );
       },
     });
   }

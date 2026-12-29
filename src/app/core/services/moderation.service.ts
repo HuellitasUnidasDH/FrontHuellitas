@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { User } from '../models/user.model';
+import { PurgeUserContentSummary } from './user.service';
 
 export type ReportTargetType = 'PET_POST' | 'USER_ACCOUNT' | 'LOST_REPORT';
 export type ContentReportReason =
@@ -60,6 +61,7 @@ export interface ContentReport {
   reviewedByAdmin?: User;
   targetSummary?: ModerationTargetSummary;
   cascadedReportsCount?: number;
+  purgeSummary?: PurgeUserContentSummary;
   createdAt: string;
   updatedAt: string;
 }

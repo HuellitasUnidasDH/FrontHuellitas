@@ -27,6 +27,7 @@ import {
   hasMinimumLevel1Verification,
   normalizeSearchText,
 } from '../../../../core/utils/app-helpers.util';
+import { findProfanityMatch } from '../../../../core/utils/content-moderation.util';
 import { CameraController } from '../../../../core/utils/camera-controller.util';
 import {
   AVAILABLE_TEMPERAMENT_TAGS,
@@ -81,6 +82,8 @@ export class FeedPublicationModalComponent implements OnDestroy {
   readonly streetSuggestions = signal<string[]>([]);
   readonly showStreetDropdown = signal<boolean>(false);
   readonly isLoadingStreets = signal<boolean>(false);
+  readonly isResolvingAddress = signal<boolean>(false);
+  readonly addressSyncMessage = signal<string | null>(null);
   readonly reportLostPhotoSource = signal<'FILE' | 'CAMERA' | 'URL'>('FILE');
   readonly reportLostPhotosList = signal<
     Array<{ previewUrl: string; file?: File; existingUrl?: string }>
@@ -88,6 +91,7 @@ export class FeedPublicationModalComponent implements OnDestroy {
 
   readonly availableTemperamentTags = AVAILABLE_TEMPERAMENT_TAGS;
   private streetSearchTimer: ReturnType<typeof setTimeout> | null = null;
+  private reverseGeocodeTimer: ReturnType<typeof setTimeout> | null = null;
 
   reportLostForm = {
     type: 'ANIMAL_HERIDO' as LostPetType,
@@ -164,6 +168,8 @@ export class FeedPublicationModalComponent implements OnDestroy {
     this.reportLostSuccess.set(null);
     this.reportLostPhotoSource.set('FILE');
     this.modalPostalFilter.set('');
+    this.addressSyncMessage.set(null);
+    this.isResolvingAddress.set(false);
 
     if (rep) {
       this.editingReportId.set(rep.id);
@@ -233,6 +239,11 @@ export class FeedPublicationModalComponent implements OnDestroy {
       clearTimeout(this.streetSearchTimer);
       this.streetSearchTimer = null;
     }
+    if (this.reverseGeocodeTimer) {
+      clearTimeout(this.reverseGeocodeTimer);
+      this.reverseGeocodeTimer = null;
+    }
+    this.isResolvingAddress.set(false);
     this.revokeObjectUrls(this.reportLostPhotosList());
   }
 
@@ -258,6 +269,70 @@ export class FeedPublicationModalComponent implements OnDestroy {
   }): void {
     this.reportLostForm.latitude = coords.latitude;
     this.reportLostForm.longitude = coords.longitude;
+
+    if (this.reverseGeocodeTimer) {
+      clearTimeout(this.reverseGeocodeTimer);
+      this.reverseGeocodeTimer = null;
+    }
+
+    if (coords.latitude === null || coords.longitude === null) {
+      this.isResolvingAddress.set(false);
+      this.addressSyncMessage.set(null);
+      return;
+    }
+
+    if (this.reportLostForm.type === 'EN_ADOPCION') {
+      return;
+    }
+
+    const lat = coords.latitude;
+    const lng = coords.longitude;
+    this.isResolvingAddress.set(true);
+    this.addressSyncMessage.set('Detectando calle y colonia desde el mapa…');
+
+    this.reverseGeocodeTimer = setTimeout(() => {
+      if (typeof this.coloniaService.reverseGeocode !== 'function') {
+        this.isResolvingAddress.set(false);
+        this.addressSyncMessage.set(null);
+        return;
+      }
+      this.coloniaService.reverseGeocode(lat, lng).subscribe({
+        next: (res) => {
+          this.isResolvingAddress.set(false);
+          if (!res) {
+            this.addressSyncMessage.set(
+              'No se pudo detectar la calle automáticamente — puedes escribirla manualmente.',
+            );
+            return;
+          }
+          const updatedParts: string[] = [];
+          if (res.coloniaId) {
+            this.modalPostalFilter.set('');
+            this.reportLostForm.coloniaId = res.coloniaId;
+            updatedParts.push(`colonia ${res.coloniaName || ''}`.trim());
+          }
+          if (res.street) {
+            this.reportLostForm.lastSeenLocation = res.street;
+            updatedParts.push(`calle "${res.street}"`);
+          }
+          if (updatedParts.length > 0) {
+            this.addressSyncMessage.set(
+              `Autocompletado desde el mapa: ${updatedParts.join(' · ')}. Puedes editarlo si deseas mayor referencia.`,
+            );
+          } else {
+            this.addressSyncMessage.set(
+              'Pin fijado. Escribe la calle o colonia más cercana para complementar.',
+            );
+          }
+        },
+        error: () => {
+          this.isResolvingAddress.set(false);
+          this.addressSyncMessage.set(
+            'No se pudo detectar la calle automáticamente — puedes escribirla manualmente.',
+          );
+        },
+      });
+    }, 350);
   }
 
   setModalPublicationType(type: LostPetType): void {
@@ -491,6 +566,20 @@ export class FeedPublicationModalComponent implements OnDestroy {
         this.reportLostForm.type === 'CAMPANA_COMUNITARIA'
           ? 'Por favor ingresa el título de la campaña, la sede y la descripción/requisitos.'
           : 'Por favor indica el nombre/apodo, la especie, la ubicación y las señas particulares.',
+      );
+      return;
+    }
+
+    const offensiveField = [
+      { label: 'nombre o título', value: this.reportLostForm.petName },
+      { label: 'ubicación', value: this.reportLostForm.lastSeenLocation },
+      { label: 'señas o descripción', value: this.reportLostForm.distinctiveFeatures },
+      { label: 'detalles de recompensa', value: this.reportLostForm.rewardDetails },
+    ].find((f) => Boolean(findProfanityMatch(f.value)));
+    if (offensiveField) {
+      this.notify.warning(
+        'Lenguaje no permitido',
+        `Por favor revisa el campo "${offensiveField.label}" y mantén un ambiente respetuoso en Huellitas.`,
       );
       return;
     }

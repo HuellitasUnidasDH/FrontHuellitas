@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { validateDisplayName } from '../../../core/utils/content-moderation.util';
 import { PrivacyNoticeModalComponent } from '../../../shared/components/privacy-modal/privacy-modal.component';
 
 @Component({
@@ -415,6 +417,8 @@ export class RegisterComponent {
     }
   });
 
+  private notification = inject(NotificationService);
+
   registerForm = this.fb.group({
     fullName: ['', [Validators.required, Validators.minLength(3)]],
     email: ['', [Validators.required, Validators.email]],
@@ -485,8 +489,17 @@ export class RegisterComponent {
       return;
     }
 
-    this.isLoading.set(true);
     const formVal = this.registerForm.value;
+    const nameCheck = validateDisplayName(formVal.fullName);
+    if (!nameCheck.valid) {
+      this.notification.warning(
+        'Nombre no permitido',
+        nameCheck.reason || 'Por favor usa un nombre apropiado para registrarte.',
+      );
+      return;
+    }
+
+    this.isLoading.set(true);
 
     this.authService
       .register({

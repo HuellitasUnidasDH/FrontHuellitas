@@ -7,12 +7,24 @@ import { Pet } from '../models/pet.model';
 import { LostPetReport } from '../models/lost-pet.model';
 import { ApiResponse } from '../models/api-response.model';
 
+export interface PurgeUserContentSummary {
+  lostReportsRemoved: number;
+  petsRemoved: number;
+  reportCommentsDeleted: number;
+  petCommentsDeleted: number;
+  sightingsDeleted: number;
+  adoptionRequestsCancelled: number;
+  submittedReportsDismissed: number;
+  pushSubscriptionsDeleted: number;
+}
+
 export interface UpdateUserPayload {
   email?: string;
   fullName?: string;
   phone?: string;
   role?: UserRole;
   isActive?: boolean;
+  isBanned?: boolean;
   verificationLevel?: number;
 }
 
@@ -92,6 +104,17 @@ export class UserService {
     return this.http
       .delete<ApiResponse<{ message: string }>>(`${this.USERS_URL}/${id}`)
       .pipe(map(() => void 0));
+  }
+
+  purgeUserContent(
+    id: string,
+  ): Observable<{ message: string; summary: PurgeUserContentSummary }> {
+    return this.http
+      .post<ApiResponse<{ message: string; summary: PurgeUserContentSummary }>>(
+        `${this.USERS_URL}/${id}/purge-content`,
+        {},
+      )
+      .pipe(map((res) => res.data));
   }
 
   getPrivacyPolicy(): Observable<PrivacyPolicyConfig> {

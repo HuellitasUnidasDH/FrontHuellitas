@@ -27,6 +27,7 @@ describe('FeedPublicationModalComponent', () => {
           provide: ColoniaService,
           useValue: {
             searchStreets: searchStreetsSpy,
+            reverseGeocode: vi.fn().mockReturnValue(of(null)),
           },
         },
       ],

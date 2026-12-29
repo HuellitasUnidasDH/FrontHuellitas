@@ -23,6 +23,7 @@ export interface User {
   profilePhotoUrl?: string;
   role: UserRole;
   isActive: boolean;
+  isBanned?: boolean;
   acceptedPrivacyVersion?: string;
   privacyAcceptedAt?: string;
   createdAt: string;
