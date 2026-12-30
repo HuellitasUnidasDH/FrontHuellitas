@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /mensajes
+Disallow: /notificaciones
+Disallow: /perfil
+Disallow: /pets
+Disallow: /mis-adopciones
+Disallow: /panel-rescatista
+Disallow: /verificacion
+Disallow: /groups
+Disallow: /auth/
+Disallow: /api/
+
+Sitemap: https://huellitas-sand.vercel.app/sitemap.xml

@@ -9,6 +9,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { DirectMessageService } from '../../../core/services/direct-message.service';
 import { ScrollLockService } from '../../../core/services/scroll-lock.service';
 import { NavigationHistoryService } from '../../../core/services/navigation-history.service';
+import { SeoService } from '../../../core/services/seo.service';
 import { Pet } from '../../../core/models/pet.model';
 import { PublicationComment } from '../../../core/models/lost-pet.model';
 import { UserRole } from '../../../core/models/user.model';
@@ -65,6 +66,7 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
   private dmService = inject(DirectMessageService);
   private scrollLock = inject(ScrollLockService);
   private confirmService = inject(ConfirmService);
+  private seo = inject(SeoService);
   navHistory = inject(NavigationHistoryService);
 
   pet = signal<Pet | null>(null);
@@ -120,6 +122,19 @@ export class PetPublicDetailComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.pet.set(data);
         this.activePhoto.set(data.photoUrl || (data.photos && data.photos[0]) || '');
+        const colonia = data.colonia?.name || this.brand.city;
+        const petName = data.name || 'Mascota';
+        const species = data.species || 'Mascota';
+        const summary =
+          data.rescueStory?.trim() ||
+          `Conoce a ${petName}, disponible para adopción responsable en ${colonia}, Guanajuato.`;
+        this.seo.update({
+          title: `Adoptar a ${petName} (${species}) en ${colonia} | Huellitas Unidas DH`,
+          description: summary,
+          canonicalPath: `/adopciones/${data.id}`,
+          ogType: 'article',
+          image: data.photoUrl || data.photos?.[0],
+        });
         this.isLoading.set(false);
         this.checkExistingApplication(id);
         this.loadComments(id);

@@ -1,24 +1,106 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <title>Huellitas</title>
+  <title>Huellitas Unidas DH — Adopción y Mascotas Perdidas en Dolores Hidalgo</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-  <meta name="description" content="Huellitas Unidas DH - Plataforma digital para el rescate, reporte de mascotas perdidas y adopción responsable de animales de compañía en Dolores Hidalgo, Guanajuato.">
+  <meta name="description" content="Adopción responsable de perros y gatos, reporte de mascotas perdidas y rescate animal en Dolores Hidalgo, Guanajuato. Únete a Huellitas Unidas DH.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="Huellitas Unidas DH">
+  <meta name="geo.region" content="MX-GUA">
+  <meta name="geo.placename" content="Dolores Hidalgo, Guanajuato">
   <meta name="theme-color" content="#10b981">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Huellitas">
+
+  <link rel="canonical" href="https://huellitas-sand.vercel.app/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
   <link rel="icon" type="image/x-icon" href="favicon.ico?v=4">
   <link rel="shortcut icon" href="favicon.svg?v=4">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Huellitas Unidas DH">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:title" content="Huellitas Unidas DH — Adopción y Mascotas Perdidas en Dolores Hidalgo">
+  <meta property="og:description" content="Adopción responsable de perros y gatos, reporte de mascotas perdidas y rescate animal en Dolores Hidalgo, Guanajuato. Únete a Huellitas Unidas DH.">
+  <meta property="og:url" content="https://huellitas-sand.vercel.app/">
+  <meta property="og:image" content="https://huellitas-sand.vercel.app/icons/icon-512x512.png">
+  <meta property="og:image:alt" content="Logotipo de Huellitas Unidas DH">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Huellitas Unidas DH — Adopción y Mascotas Perdidas en Dolores Hidalgo">
+  <meta name="twitter:description" content="Adopción responsable de perros y gatos, reporte de mascotas perdidas y rescate animal en Dolores Hidalgo, Guanajuato.">
+  <meta name="twitter:image" content="https://huellitas-sand.vercel.app/icons/icon-512x512.png">
+
+  <!-- Datos estructurados Schema.org (bloque de datos JSON-LD, no ejecutable) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://huellitas-sand.vercel.app/#organization",
+        "name": "Huellitas Unidas DH",
+        "alternateName": "Huellitas Dolores Hidalgo",
+        "url": "https://huellitas-sand.vercel.app/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://huellitas-sand.vercel.app/icons/icon-512x512.png"
+        },
+        "description": "Plataforma comunitaria de rescate, reporte de mascotas perdidas y adopción responsable en Dolores Hidalgo, Guanajuato.",
+        "areaServed": {
+          "@type": "City",
+          "name": "Dolores Hidalgo",
+          "containedInPlace": {
+            "@type": "AdministrativeArea",
+            "name": "Guanajuato",
+            "containedInPlace": {
+              "@type": "Country",
+              "name": "MX"
+            }
+          }
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://huellitas-sand.vercel.app/#website",
+        "url": "https://huellitas-sand.vercel.app/",
+        "name": "Huellitas Unidas DH",
+        "inLanguage": "es-MX",
+        "publisher": {
+          "@id": "https://huellitas-sand.vercel.app/#organization"
+        }
+      }
+    ]
+  }
+  </script>
+
   <script src="/pwa-bootstrap.js" defer></script>
 </head>
 <body>
   <app-root></app-root>
+  <noscript>
+    <main style="max-width:720px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.5;">
+      <h1>Huellitas Unidas DH — Dolores Hidalgo, Guanajuato</h1>
+      <p>Plataforma ciudadana para la adopción responsable de perros y gatos, reporte de mascotas perdidas, avistamientos y rescate animal en Dolores Hidalgo.</p>
+      <nav aria-label="Secciones principales">
+        <ul>
+          <li><a href="/adopciones">Adopciones responsables</a></li>
+          <li><a href="/perdidas">Mascotas perdidas y encontradas</a></li>
+          <li><a href="/mapa">Mapa comunitario de reportes</a></li>
+          <li><a href="/aliados">Aliados veterinarios y tiendas</a></li>
+          <li><a href="/nosotros">Sobre nosotros</a></li>
+        </ul>
+      </nav>
+    </main>
+  </noscript>
 </body>
 </html>

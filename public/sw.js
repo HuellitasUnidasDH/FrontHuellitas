@@ -1,5 +1,5 @@
 // Service Worker Oficial de Huellitas PWA
-const CACHE_NAME = 'huellitas-pwa-v6';
+const CACHE_NAME = 'huellitas-pwa-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -84,7 +84,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/robots.txt' ||
+    url.pathname === '/sitemap.xml'
+  ) {
     return;
   }
 

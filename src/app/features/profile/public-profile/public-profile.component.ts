@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { NavigationHistoryService } from '../../../core/services/navigation-history.service';
+import { SeoService } from '../../../core/services/seo.service';
 import { UserRole } from '../../../core/models/user.model';
 import { BRAND_CONFIG } from '../../../core/constants/brand.constants';
 import {
@@ -351,6 +352,7 @@ export class PublicProfileComponent implements OnInit {
   private readonly notify = inject(NotificationService);
   private readonly confirmService = inject(ConfirmService);
   readonly navHistory = inject(NavigationHistoryService);
+  private readonly seo = inject(SeoService);
   readonly brand = BRAND_CONFIG;
 
   profile = signal<PublicUserProfile | null>(null);
@@ -376,6 +378,13 @@ export class PublicProfileComponent implements OnInit {
     this.userService.getPublicProfile(id).subscribe({
       next: (data) => {
         this.profile.set(data);
+        this.seo.update({
+          title: `${data.fullName} — Perfil | Huellitas Unidas DH`,
+          description: `Perfil comunitario de ${data.fullName} en Huellitas Unidas DH.`,
+          canonicalPath: `/perfil/${data.id}`,
+          robots: 'noindex, follow',
+          ogType: 'profile',
+        });
         this.isLoading.set(false);
         this.activeTab.set(
           data.stats.activePostsCount > 0 ? 'ACTIVE' : 'RESOLVED',

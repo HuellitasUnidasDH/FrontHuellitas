@@ -11,6 +11,7 @@ import { AuthService } from './core/services/auth.service';
 import { ConfirmService } from './core/services/confirm.service';
 import { NavigationHistoryService } from './core/services/navigation-history.service';
 import { ServerWakeupService } from './core/services/server-wakeup.service';
+import { SeoService } from './core/services/seo.service';
 
 import { BRAND_CONFIG } from './core/constants/brand.constants';
 
@@ -36,11 +37,13 @@ export class App {
   serverWakeup = inject(ServerWakeupService);
   private router = inject(Router);
   private readonly navHistory = inject(NavigationHistoryService);
+  private readonly seo = inject(SeoService);
   isManualPrivacyOpen = signal(false);
   private currentUrl = signal(this.router.url || '/');
   isMessagesRoute = computed(() => this.currentUrl().startsWith('/mensajes'));
 
   constructor() {
+    this.seo.initRouteListener();
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),

@@ -25,6 +25,7 @@ import { DirectMessageService } from '../../core/services/direct-message.service
 import { ConfirmService } from '../../core/services/confirm.service';
 import { PushNotificationService } from '../../core/services/push-notification.service';
 import { ScrollLockService } from '../../core/services/scroll-lock.service';
+import { SeoService } from '../../core/services/seo.service';
 import { Pet } from '../../core/models/pet.model';
 import {
   AdoptionRequest,
@@ -106,6 +107,7 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
   private readonly confirmService = inject(ConfirmService);
   public readonly pushService = inject(PushNotificationService);
   private readonly scrollLock = inject(ScrollLockService);
+  private readonly seo = inject(SeoService);
   private readonly feedCache = inject(FeedCacheService);
 
   // Push prompt wall modal state
@@ -633,6 +635,16 @@ export class CommunityFeedComponent implements OnInit, OnDestroy {
       return;
     }
     this.lastFetchedTargetPostId = null;
+    const canonicalId = matched.lostData?.id || matched.id.replace(/^(lost-|pet-)/, '');
+    const locationPart = matched.lastSeenLocation || matched.coloniaName || this.brand.city;
+    const postDescription = `${locationPart}. ${matched.description || ''}`.trim();
+    this.seo.update({
+      title: `${matched.title} | Huellitas Unidas DH`,
+      description: postDescription,
+      canonicalPath: `/publicacion/${canonicalId}`,
+      ogType: 'article',
+      image: matched.photos?.[0],
+    });
     this.clearFilters();
     this.highlightedPostId.set(matched.id);
     this.allPosts.update((list) => list.map((p) => (p.id === matched.id ? { ...p, showComments: true } : p)));
